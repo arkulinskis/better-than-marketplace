@@ -4,7 +4,7 @@ import anvil.server
 from anvil.js import window
 
 from ._anvil_designer import ItemTemplate
-from ... import btm, router, state
+from ... import btm, items, router, state
 
 
 class Item(ItemTemplate):
@@ -87,6 +87,10 @@ class Item(ItemTemplate):
             self.bump_button.enabled = bool(it.get("can_bump"))
             self.bump_button.tooltip = "" if it.get("can_bump") else "Once a day"
             self.bump_hint.visible = not sold and not it.get("can_bump")
+            # paid 7-day boost (items kit): only the owner, only while the Stripe gate is on
+            self.feature_button.visible = not sold and items.gate_on()
+            self.feature_button.enabled = not it.get("featured")
+            self.feature_button.text = "Featured" if it.get("featured") else "Feature it ($2, 7 days)"
 
         # asking the seller
         self.sold_box.visible = sold and not owner
@@ -252,6 +256,10 @@ class Item(ItemTemplate):
         if state.call("bump_listing", self.key) is not None:
             state.toast("Bumped to the top of the feed.", "ok")
             self._load()
+
+    @handle("feature_button", "click")
+    def feature_button_click(self, **event_args):
+        items.offer("boost", self.key, back=router.href("item", self.key))
 
     @handle("delete_button", "click")
     def delete_button_click(self, **event_args):

@@ -121,6 +121,10 @@ tools/                     check.py, assets.py, build_icons.py, make_icons.py, u
 
 ## Recipes
 
+- **Paid extra (payments kit, items):** add the product to `server_code/items_config.py`; client `items.gate_on()` before
+  showing a buy button, `items.offer(code, ref, back)` to sell it; server `Items.owns(user, code, ref)` /
+  `Items.active_refs(code)`. Import it as `from . import Items as _items_kit` then `Items: Any = _items_kit` (the client package
+  `Items/` has the same name and `anvil validate` would read that; see Market.py). Off = no change. Boosts: `boost` (listing key, 7 days) sorts the feed.
 - **New table or column:** `db_schema` in anvil.yaml (same shape as the existing tables, `client: none`), then add it
   to server tests. Deploy, then the Schema Mismatch step. Personal data -> the legal kit (below).
 - **New server function:** in a server module + tests in tools/testing/test_server.py (happy path, bad input,

@@ -15,4 +15,6 @@ window.APP_API = anvil.server.get_api_origin()  # listing photos are served at <
 state.set_me(anvil.server.call("get_me"))
 if state.me():
     legal.refresh_soon()
+from . import items  # payments: free until the App Secret stripe_secret_key is set
+items.handle_return()
 router.start()

@@ -43,6 +43,7 @@ class Card(CardTemplate):
         self.where.text = place
         self.when.text = ("sold " + state.ago(it["sold_at"])) if sold and it.get("sold_at") else state.ago(it.get("posted"))
         self.yours.visible = bool(it.get("mine"))
+        self.featured.visible = bool(it.get("featured"))  # paid boost; never set while the Stripe gate is off
         self.demo.visible = bool(it.get("demo"))
 
     def heart_click(self, event):

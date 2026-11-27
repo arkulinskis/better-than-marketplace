@@ -30,6 +30,15 @@ A local marketplace for adults where selling takes about 30 seconds: snap a phot
 - **Users:** search, make admin, disable an account.
 - **Demo data:** 8 fictional sellers around Montréal neighbourhoods with 26 listings (drawn pictures); remove or reload it.
 
+## Featured listings ($2 boost)
+
+Listing and browsing stay free. A seller can pay $2 once to **feature a listing for 7 days**: it shows first in the
+feed with a "Featured" tag. "Feature it ($2, 7 days)" shows in the owner's controls on the item page.
+Shared payments kit (items): `server_code/Items.py`, `server_code/items_config.py` (the product), `client_code/items.py`,
+`Dialogs/ItemOffer`, `Dialogs/ItemSales` (Admin -> "Item sales"). `Market.browse` sorts `Items.active_refs("boost")` first.
+**Off until the App Secret `stripe_secret_key` is set**: then the app looks exactly as before (no buy button, no tags).
+Setup: `APP_MAKER/money/lifetime/STRIPE_SETUP.md`.
+
 ## Setting it up in Anvil (once)
 
 1. In the Anvil editor: **Create app → Clone from GitHub**, and paste `https://github.com/arkulinskis/better-than-marketplace`.

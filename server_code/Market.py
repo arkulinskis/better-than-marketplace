@@ -5,6 +5,7 @@ Locations: a listing keeps its seller's spot (~100 m). Other people only ever ge
 area name, plus a point rounded to ~1 km for the map circle on the listing page.
 """
 import datetime as dt
+from typing import Any
 import math
 
 import anvil.server
@@ -14,6 +15,11 @@ import anvil.tables.query as q
 
 from . import common as C
 from . import DemoData
+
+# The payments kit's server module Items.py shares its name with the client package Items/ (RepeatingPanel rows).
+# On the server it resolves to Items.py, but `anvil validate` reads `.Items` as the client package: hence the Any.
+from . import Items as _items_kit  # noqa: E402
+Items: Any = _items_kit
 
 LIVE = ("active", "reserved")
 PRICE_MODES = ("price", "free", "offer")
@@ -120,9 +126,16 @@ def browse(opts=None):
         out.sort(key=lambda x: -newest(x))
     # reserved items sink below available ones, keeping the chosen order within each group
     out.sort(key=lambda x: x[0]["status"] == "reserved")
+    # paid 7-day boosts go first (none while the Stripe gate is off, so the order is unchanged then)
+    boosted = Items.active_refs("boost")
+    if boosted:
+        out.sort(key=lambda x: not (x[0]["key"] in boosted and x[0]["status"] != "reserved"))
     saved = saved_keys(me)
     page = out[offset:offset + limit]
-    return {"items": [card(r, me, origin, saved) for r, _ in page], "total": len(out), "sort": sort,
+    items = [card(r, me, origin, saved) for r, _ in page]
+    for i in items:
+        i["featured"] = i["key"] in boosted
+    return {"items": items, "total": len(out), "sort": sort,
             "origin": {"label": origin["label"]} if origin else None,
             "next": offset + limit if offset + limit < len(out) else None}
 
@@ -152,6 +165,7 @@ def get_listing(key, opts=None):
     origin = origin_for(opts, me)
     saved = saved_keys(me)
     out = card(r, me, origin, saved)
+    out["featured"] = r["key"] in Items.active_refs("boost")
     seller = r["owner"]
     chat = None
     if me is not None and not mine:
