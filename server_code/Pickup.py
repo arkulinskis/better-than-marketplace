@@ -43,7 +43,7 @@ def plan_dict(c, me):
     """The plan card for one person in the chat, or None (no plan, or the table isn't there yet)."""
     try:
         m = _open_plan(c)
-    except Exception:
+    except AttributeError:  # no meetups table yet
         return None
     if m is None:
         return None
@@ -65,7 +65,7 @@ def record(u):
                 if m[other] in ("met", "noshow"):
                     total += 1
                     met += m[other] == "met"
-    except Exception:
+    except AttributeError:  # no meetups table yet: no record (a real DB error now raises instead of showing 0 of 0)
         return {"met": 0, "total": 0}
     return {"met": met, "total": total}
 
@@ -118,7 +118,7 @@ def propose_pickup(chat_key, at_iso, place, lat=None, lng=None, label=""):
         return C.fail("That's a lot of plans. Wait a little and try again.")
     try:
         old = _open_plan(c)
-    except Exception:
+    except AttributeError:
         return C.fail("Pickup plans aren't switched on yet. Agree on a time in the chat for now.")
     if old is not None and not old["buyer_mark"] and not old["seller_mark"]:
         old.update(status="cancelled", updated=C.now())
@@ -142,7 +142,7 @@ def answer_pickup(chat_key, action):
         return problem
     try:
         m = _open_plan(c)
-    except Exception:
+    except AttributeError:  # no meetups table yet
         m = None
     if m is None or m[_side(c, me) + "_mark"]:
         return C.fail("There's no pickup plan to answer. Plan one first.")
@@ -172,7 +172,7 @@ def mark_pickup(chat_key, met):
         return problem
     try:
         m = _open_plan(c)
-    except Exception:
+    except AttributeError:  # no meetups table yet
         m = None
     if m is None or m["status"] != "confirmed":
         return C.fail("There's no confirmed pickup to mark.")
@@ -191,5 +191,5 @@ def delete_for_chats(chats):
         for c in chats:
             for m in app_tables.meetups.search(chat=c):
                 m.delete()
-    except Exception:
+    except AttributeError:  # no meetups table yet: nothing to delete
         pass
