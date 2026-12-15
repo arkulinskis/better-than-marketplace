@@ -642,7 +642,7 @@ metadata:
 name: Better Than Marketplace
 native_deps:
   head_html: |
-    <script src="_/theme/legal-kit.js?v=27a4f3a973"></script>
+    <script src="_/theme/legal-kit.js?v=ce9472b6eb"></script>
     <!-- seo:start (APP_MAKER/seo: edit seo/apps/betterthanmarketplace.json and run seo.py, not here) -->
     <link rel="canonical" href="https://bettermart.anvil.app/">
     <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
