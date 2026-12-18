@@ -58,7 +58,7 @@ SEO = {
   ]
  ],
  "free": True,
- "site": "https://bettermart.anvil.app",
+ "site": "https://marketplace.arkvital.com",
  "updated": "2026-11-16",
  "icon": "icon-512.png",
  "colors": {

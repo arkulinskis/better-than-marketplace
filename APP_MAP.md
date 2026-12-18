@@ -6,7 +6,7 @@
 around them with an offset instead of whole files.
 
 **What it is:** Sell the stuff you don't need in seconds: snap a photo with your phone, give it a name, done. No categories, no forms, no fees. Browse what neighbours sell nearby.
-**Live:** https://bettermart.anvil.app · **Repo:** github.com/arkulinskis/better-than-marketplace · **Layout:** native Anvil Forms · **Deploy:** master
+**Live:** https://marketplace.arkvital.com · **Repo:** github.com/arkulinskis/better-than-marketplace · **Layout:** native Anvil Forms · **Deploy:** master
 **Guide** (workflow, design rules, product knowledge): `.claude/skills/betterthanmarketplace/SKILL.md`
 
 ## How to change it
