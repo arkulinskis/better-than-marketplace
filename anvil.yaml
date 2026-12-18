@@ -635,10 +635,9 @@ db_schema:
     server: full
     title: Users
 metadata:
-  description: 'Sell the stuff you don''t need in seconds: snap a photo with your phone, give it a name, done. No categories,
-    no forms, no fees. Browse what neighbours sell nearby.'
-  logo_img: asset:icon-512.png
-  title: 'Better Than Marketplace: sell stuff nearby in 30 seconds'
+  description: "Sell the stuff you don't need in seconds: snap a photo with your phone, give it a name, done. No categories, no forms, no fees. Browse what neighbours sell nearby."
+  logo_img: "asset:icon-512.png"
+  title: "Better Than Marketplace: sell stuff nearby in 30 seconds"
 name: Better Than Marketplace
 native_deps:
   head_html: |
