@@ -71,6 +71,7 @@ class Sweep(SweepTemplate):
         self.busy = True
         self.start.visible = self.after.visible = False
         self.work.visible = self.review.visible = True
+        self.dom_nodes["lead"].hidden = True
         if not self.sheet:
             self.sheet["view"] = window.BM.sweep(self.dom_nodes["view"], self._from_view)
         self._say("Reading…", 0.02)

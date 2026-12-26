@@ -13,6 +13,7 @@ class Move(MoveTemplate):
 
     def __init__(self, args=(), **properties):
         super().__init__(**properties)
+        self.saving = False
         self.d: dict = {}
         self.scene = None
         self.editing = False
@@ -125,6 +126,9 @@ class Move(MoveTemplate):
         self._save()
 
     def _save(self):
+        if self.saving:   # a button in a form sends the click and the form
+            return
+        self.saving = True
         fresh = self.d["sale"] is None
         self.save_button.enabled = False
         try:
@@ -132,6 +136,7 @@ class Move(MoveTemplate):
                            bool(fresh and self.all_box.visible and self.all_box.checked))
         finally:
             self.save_button.enabled = True
+            self.saving = False
         if d is not None:
             self.editing = False
             state.toast("Your page is ready." if fresh else "Saved.", "ok")

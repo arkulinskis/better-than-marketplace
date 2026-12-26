@@ -47,7 +47,7 @@ def _dict(w, me, origin):
         d = round(C.km_between(origin["lat"], origin["lng"], w["lat"], w["lng"]), 1)
     return {"key": w["key"], "title": w["title"], "note": w["note"] or "", "max_price": w["max_price"], "name": C.first_name(w["owner"]),
             "area": w["area"] or "", "dist": d, "posted": C.iso(w["created"]), "mine": me is not None and w["owner"] == me,
-            "demo": bool(w["is_demo"]), "days_left": max(0, (w["until"] - C.now()).days)}
+            "demo": bool(w["is_demo"]), "days_left": max(0, round((w["until"] - C.now()).total_seconds() / 86400))}
 
 
 def looking_for(title, me):

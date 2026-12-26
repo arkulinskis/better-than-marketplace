@@ -227,13 +227,13 @@ def pick_spot(**options):
     return alert(SpotPicker(**options), buttons=[], role="app-dialog", large=True, dismissible=True)
 
 
-def edit_spot():
+def edit_spot(buying=False):
     """Set (or change) where the signed-in member sells from. Returns the updated me, or None."""
     me = state.me() or {}
     s = me.get("spot") or {}
-    p = pick_spot(title="Where do you sell from?", ok="Save my spot",
-                  text="Buyers see the area name and how far away you are, never your address. "
-                       "Your items for sale move with you.",
+    p = pick_spot(title="Where are you?" if buying else "Where do you sell from?", ok="Save my spot",
+                  text="Your note shows the name of the area, never the spot itself." if buying else
+                       "Buyers see the area name and how far away you are, never your address. Your items for sale move with you.",
                   hint="Tap the map to move the pin. A street corner near you is plenty.",
                   label=s.get("label"), lat=s.get("lat"), lng=s.get("lng"))
     if not p or p.get("extra"):
@@ -242,7 +242,7 @@ def edit_spot():
     if r is None:
         return None
     state.set_me(r["me"])
-    state.toast("Saved: you sell from %s." % r["me"]["spot"]["label"], "ok")
+    state.toast(("Saved: your area is %s." if buying else "Saved: you sell from %s.") % r["me"]["spot"]["label"], "ok")
     return r["me"]
 
 

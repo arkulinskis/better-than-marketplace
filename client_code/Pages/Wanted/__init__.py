@@ -11,6 +11,7 @@ class Wanted(WantedTemplate):
 
     def __init__(self, args=(), **properties):
         super().__init__(**properties)
+        self.posting = False
         state.set_control_attr(self.title_box, "maxlength", "60")
         state.set_control_attr(self.note_box, "maxlength", "300")
         state.set_control_attr(self.max_box, "min", "0")
@@ -46,13 +47,22 @@ class Wanted(WantedTemplate):
         self._post()
 
     def _post(self):
+        if self.posting:   # the button and Enter both end here, and a button in a form sends both
+            return
+        self.posting = True
+        try:
+            self._post_note()
+        finally:
+            self.posting = False
+
+    def _post_note(self):
         if len((self.title_box.text or "").strip()) < 2:
             state.focus(self.title_box)
             state.toast("Say what you're looking for.")
             return
         if not self._joined():
             return
-        if not (state.me() or {}).get("spot") and not btm.edit_spot():
+        if not (state.me() or {}).get("spot") and not btm.edit_spot(buying=True):
             return
         self.post_button.enabled = False
         try:

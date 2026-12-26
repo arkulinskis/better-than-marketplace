@@ -58,6 +58,7 @@
   };
   /* Things that say something about somebody: covered in a picture of something else, and pointed out. */
   var PRIVATE = { 1: 'a person', 17: 'a picture on the wall', 38: 'a screen', 74: 'a screen', 62: 'a phone', 244: 'a screen', 282: 'papers', 206: 'papers' };
+  var WORN = { 2: 1, 14: 1, 30: 1, 39: 1 };   // shoes and bags
   var MAX_FRAMES = 12, SIDE = 640, KEEP = 1600;
 
   /* ------------------------------------------------------------------ the detector, one per visit */
@@ -124,19 +125,22 @@
       var t = THINGS[d.cls];
       if (!t || d.score < t[2] || area(d.box) < .0025) return;
       if (d.cls === 29 && raw.some(function (o) { return (o.cls === 51 || o.cls === 76) && o.score > .45 && inter(o.box, d.box) > .5 * area(d.box); })) return;  // cushions go with the sofa
+      if (WORN[d.cls] && raw.some(function (o) { return o.cls === 1 && o.score > .4 && inter(o.box, d.box) > .4 * area(d.box); })) return;  // somebody is wearing it
       if (kept.some(function (k) { return iou(k.box, d.box) > .6 || (k.cls === d.cls && inter(k.box, d.box) > .8 * Math.min(area(d.box), area(k.box))); })) return;
       kept.push({ cls: d.cls, score: d.score, box: d.box.slice(), count: 1 });
     });
+    var walls = kept.filter(function (k) { return k.cls === 13; }).length > 3;   // a fitted kitchen: one draft to say no to, not eight
     var out = [], groups = {};
     kept.forEach(function (k) {
       var t = THINGS[k.cls];
-      if (t[1] && groups[k.cls]) { var g = groups[k.cls]; g.box = join(g.box, k.box); g.count++; g.score = Math.max(g.score, k.score); return; }
-      if (t[1]) groups[k.cls] = k;
+      var many = t[1] || (k.cls === 13 && walls);
+      if (many && groups[k.cls]) { var g = groups[k.cls]; g.box = join(g.box, k.box); g.count++; g.score = Math.max(g.score, k.score); return; }
+      if (many) groups[k.cls] = k;
       out.push(k);
     });
     out.forEach(function (k) {
       var t = THINGS[k.cls];
-      k.name = k.count > 1 ? (k.cls === 19 || k.cls === 16 || k.cls === 36 ? t[0] : k.count + ' ' + t[1]) : t[0];
+      k.name = k.count > 1 ? (k.cls === 13 ? k.count + ' cabinets' : k.cls === 19 || k.cls === 16 || k.cls === 36 ? t[0] : k.count + ' ' + t[1]) : t[0];
     });
     return out;
   };
@@ -349,7 +353,9 @@
     function merge(found, i, film) {
       found.forEach(function (k) {
         k.sig = look8(frames[i].canvas, k.box);
-        var same = things.filter(function (t) { return t.by === 'eye' && t.cls === k.cls && t.frame !== i && unlike(t.sig, k.sig) < (film && i - t.last <= 2 ? 34 : 22); })[0];
+        // the next picture of a film mostly shows the same things again from another side: one draft, unless this picture has two of them
+        var same = things.filter(function (t) { return t.by === 'eye' && t.cls === k.cls && t.last !== i; }).map(function (t) { return [unlike(t.sig, k.sig), t]; })
+          .filter(function (m) { return m[0] < (film && i - m[1].last <= 2 ? 62 : 22); }).sort(function (a, b) { return a[0] - b[0]; }).map(function (m) { return m[1]; })[0];
         var full = k.box[0] > .01 && k.box[1] > .01 && k.box[0] + k.box[2] < .99 && k.box[1] + k.box[3] < .99;   // not cut off at the edge
         var worth = k.score * Math.sqrt(area(k.box)) * (full ? 1.6 : 1) * Math.sqrt(k.count);
         if (same) {
