@@ -18,11 +18,11 @@ PLACES = [
      "what": "Beds up to queen size, sofas under 200 cm, armchairs, kitchen tables and chairs, dressers, small desks, fridges and stoves, for families who just arrived.",
      "how": "Fill in their item donation form and choose the truck. They ask for a contribution from $50 for a pick-up, on weekdays.",
      "not": "No bookshelves, large desks, sofa beds, recliners, washers or mirrors.",
-     "takes": BIG + ("fan", "air conditioner"), "refuses": ("shelf", "bookcase", "futon", "recliner", "washer", "dryer", "mirror", "cabinet")},
+     "takes": BIG + ("fan", "air conditioner"), "refuses": ("sofa bed", "shelf", "bookcase", "futon", "recliner", "washer", "dryer", "mirror", "cabinet")},
     {"name": "L'Entraide les ami(e)s de Montréal", "url": "https://www.entraide-montreal.com/cueillette", "pickup": "home",
      "what": "Furniture and things for the home in good condition. They collect in Greater Montréal, Laval and on the South Shore.",
      "how": "Call 514 846-9222 on weekdays from 8 to 5. Ask what a pick-up costs.", "not": "",
-     "takes": BIG + ("shelf", "bookcase", "cabinet", "lamp", "mirror", "rug", "stool", "bench"), "refuses": ()},
+     "takes": BIG + ("shelf", "bookcase", "cabinet", "lamp", "mirror", "rug", "stool", "bench", "wardrobe", "drawer", "sofa bed"), "refuses": ()},
     {"name": "Renaissance", "url": "https://renaissancequebec.ca/give-articles/", "pickup": "drop",
      "what": "Clothes, shoes, books, toys, games, lamps, TVs, small appliances, kitchen things, bedding, bikes and sports gear.",
      "how": "Bring it to one of their donation centres. They collect at home in some areas only: their page checks your postal code.",
@@ -48,5 +48,17 @@ def near(lat, lng):
 
 
 def match(title, place):
-    words = (title or "").lower()
-    return any(w in words for w in place["takes"]) and not any(w in words for w in place["refuses"])
+    """The thing's own word decides, the last one it knows: a "desk lamp" is a lamp, a "bookshelf" is no book."""
+    text = (title or "").lower()
+    for cut in (" with ", " for ", ",", "("):
+        text = text.split(cut)[0]
+    known = [w for p in PLACES for w in tuple(p["takes"]) + tuple(p["refuses"])]
+    found = ""
+    for i, word in enumerate(text.replace("-", " ").split()):
+        for w in known:
+            if word in (w, w + "s", w + "es", w[:-1] + "ves" if w.endswith("f") else w):
+                found = w
+        if word in ("bookshelf", "bookshelves", "bookcase"):
+            found = "bookcase"
+    found = next((w for w in known if " " in w and w in text), found)
+    return bool(found) and found in place["takes"] and found not in place["refuses"]

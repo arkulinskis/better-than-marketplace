@@ -18,6 +18,10 @@
 .bm-was .anvil-label, .bm-was span { text-decoration: line-through; display: inline; }
 .bm-was-card { position: absolute; left: 10px; bottom: 50px; z-index: 2; background: var(--c-surface); border-radius: 6px; padding: 2px 7px; font-size: .82rem; line-height: 1.3; pointer-events: none; }
 
+/* small words on a card, not buttons */
+.bt-meta .anvil-role-badge { padding: 2px 8px; font-size: .74rem; line-height: 1.4; min-height: 0; }
+.bt-meta .anvil-role-badge .anvil-label, .bt-meta .anvil-role-badge span { line-height: inherit; margin: 0; padding: 0; }
+
 /* ---------- shared bits */
 .ui-linkbtn { border: 0; background: none; padding: 8px 0; color: var(--c-brand-text); font: 700 1em/1.3 var(--font-body); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .bm-lead { max-width: 640px; margin-bottom: 22px; }
@@ -45,7 +49,7 @@
 .bm-by span { color: var(--c-muted); font-size: 1rem; }
 .bm-links { margin: 14px 0 0; display: flex; gap: 4px 20px; flex-wrap: wrap; align-items: center; }
 .ui .bm-links a { font-weight: 700; }
-.bm-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 18px; max-width: 700px; margin-top: 8px; align-items: end; }
+.bm-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 18px; max-width: 700px; margin-top: 8px; align-items: start; }
 .bm-form .bm-wide { grid-column: 1 / -1; margin: 0; }
 .ui .bm-form .sl-money, .ui .bm-dlg .sl-money { width: auto; display: block; }
 .ui input[type=date] { width: 100%; min-height: 46px; padding: 10px 14px; border: 2px solid var(--c-edge); border-radius: var(--radius-sm); background: var(--c-surface); color: var(--c-ink); font: 600 1rem/1.2 var(--font-body); }
@@ -57,7 +61,7 @@
 .bm-hero h1 em { font-style: normal; color: var(--c-brand-text); }
 .bm-heroroom { grid-column: 2; grid-row: 1 / 3; min-width: 0; }
 .bm-herotext { grid-column: 1; }
-.bm-proof { margin: 20px 0 0; color: var(--c-muted); font-size: .95rem; max-width: 40ch; }
+.ui .bm-proof { margin: 22px 0 0; color: var(--c-muted); font-size: .95rem; max-width: 40ch; }
 .nd-stage.bm-stage3d, .bm-stage3d { height: clamp(300px, 38vw, 480px); cursor: pointer; }
 .bm-stage3d .nd-still { width: 100%; height: 100%; }
 .bm-till { margin-top: 6px; }

@@ -414,12 +414,18 @@ def _similar(asked, me):
         if mode != "price":
             continue
         kind = sold if r["status"] == "sold" and r["sold_at"] and r["sold_at"] >= since else live if r["status"] in Market.LIVE else None
-        for n in hits if kind is not None else []:
+        if kind is None:
+            continue
+        for n in hits:
             kind[n].append(price)
     out = []
     for n in range(len(asked)):
         s, l = _spread(sold[n]), _spread(live[n])
-        middle = s["median"] if s else l["median"] * 0.9 if l else None
+        middle = None
+        if s:
+            middle = s["median"]
+        elif l:
+            middle = l["median"] * 0.9
         out.append((s, l, None if middle is None else _nice(middle)))
     return out
 

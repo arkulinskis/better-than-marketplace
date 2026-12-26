@@ -72,7 +72,19 @@
       button('.sl-done', /Snap the next/).click();
       await sleep(300);
     }
-    window.SEED = Object.assign(window.SEED || {}, { mine: '#mine', item: '#item/' + keys[0], keys: keys.join(",") });
+    // a moving sale with those things in it, and pick-up times
+    await visit('#move');
+    if (shown(button('.bm-form', /Make the page/))) button('.bm-form', /Make the page/).click();
+    await until(() => shown($('.bm-movehead')) && $$('.bm-row').filter(shown).length >= 1, 'the moving sale', 30000);
+    const sale = $('.bm-links a').getAttribute('href').split('/')[1];
+    button('.bm-move', /Add times/).click();
+    await until(() => $('.bm-dlg .bm-day'), 'the times dialog', 20000);
+    $$('.bm-dlg .bm-day')[1].click();
+    type($$('.bm-dlg input[type=text]').find(shown), 'Laurier metro, main entrance');
+    button('.bm-dlg', /Add \d+ time/).click();
+    await until(() => $$('.bm-slot').filter(shown).length > 1, 'the times', 30000);
+    window.SEED = Object.assign(window.SEED || {}, { mine: '#mine', item: '#item/' + keys[0], fit: '#fit/' + keys[0], edit: '#sell/' + keys[0],
+      sale: '#sale/' + sale, poster: '#poster/' + sale, keys: keys.join(",") });
     if (window.SEED_MORE) await window.SEED_MORE({ until, visit, type, button, shown, sleep, $, $$ });
     return window.SEED;
   } catch (e) {

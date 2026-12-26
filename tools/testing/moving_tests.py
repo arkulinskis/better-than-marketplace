@@ -391,6 +391,8 @@ def run(call, as_user, denied, ok, bad, person, T, M, JPEG):
     assert fit.car((120, 74, 60), 100, 75, 150)["answer"] == "yes" and fit.car((120, 74, 60), 100, 75, 100)["answer"] == "no"
     assert fit.from_cm(fit.to_cm(30, "in"), "in") == 30 and fit.from_cm(76.2, "cm") == 76
     assert places.match("Blue two-seat sofa", places.PLACES[0]) and not places.match("Tall shelf", places.PLACES[0])
+    assert not places.match("Desk lamp", places.PLACES[0]) and places.match("Desk lamp", places.PLACES[2]) and not places.match("Bookshelf", places.PLACES[2])
+    assert not places.match("Sofa bed", places.PLACES[0]) and places.near(45.5, -73.6) and not places.near(43.65, -79.38)
     assert all(p["url"].startswith("https://") for p in places.PLACES)
 
     # ---- the demo sale

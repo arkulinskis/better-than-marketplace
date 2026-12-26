@@ -88,7 +88,7 @@
   }
   function shell(k) {   // floor, two walls with a doorway on the right, a window
     var d = dark(), wall = d ? '#4a3a30' : '#ffdfae', wall2 = d ? '#54433a' : '#ffe9c6', floor = d ? '#6b4e38' : '#e3b27a', out = d ? '#2c3a33' : '#cfe6b4';
-    var g = k.make([b(6.4, .12, 4.4, 0, -.12, 0, floor), b(2.6, .1, 2.2, 4.5, -.14, .4, out)], .03, true);
+    var g = k.make([b(6.4, .12, 4.4, 0, -.12, 0, floor), b(1.9, .1, 2.2, 4.15, -.14, .4, out)], .03, true);
     g.add(k.make([b(6.4, 2.5, .12, 0, 0, -2.2, wall), b(.12, 2.5, 1.5, 3.2, 0, -1.45, wall2), b(.12, 2.5, .8, 3.2, 0, 1.8, wall2), b(.12, .45, 2.1, 3.2, 2.05, .35, wall2)], .03, true));
     g.add(k.make([b(1.5, 1, .06, -1.2, 1.05, -2.12, '#ffffff'), b(.62, .84, .04, -1.56, 1.13, -2.08, d ? '#35506b' : '#a9d8f2'), b(.62, .84, .04, -.84, 1.13, -2.08, d ? '#35506b' : '#a9d8f2')], .02, true));
     var rug = k.make([c(1.15, 1.15, .02, -.4, 0, .35, d ? '#8c4a38' : '#ffb59f'), c(.8, .8, .025, -.4, 0, .35, d ? '#a65a44' : '#ffd0c0')], 0, true); g.add(rug);
@@ -132,7 +132,7 @@
     function click(e) { var x = e.target.closest('[data-thing]'); if (x) sell(x.getAttribute('data-thing')); else if (e.target.closest('[data-again]')) { sold = []; sum = 0; paint(); if (live) live.reset(); btns[0].focus(); } }
     panel.addEventListener('click', click); paint();
     var f = window.ND ? follow(host, function () {
-      return ND.stage(host, { fov: 32, camera: [3.6, 5.2, 9.4], look: [.55, .55, 0], build: function (ctx) {
+      return ND.stage(host, { fov: 32, camera: [3.4, 4.7, 8.6], look: [.75, .75, 0], build: function (ctx) {
         var k = kit(ctx), T = k.T, things = {}, moves = [], hop = 0; ctx.scene.add(shell(k));
         var who = k.make(MODELS.person); who.position.set(4.15, 0, .55); who.rotation.y = -1.3; ctx.scene.add(who);
         CAST.forEach(function (q) {
@@ -147,7 +147,7 @@
           reset: function () { moves.forEach(function (m) { ctx.scene.remove(m.tag); }); moves = []; Object.keys(things).forEach(function (id) { place(things[id]); }); var h = f && f.now(); if (h) h.redraw(); }
         };
         return {
-          resize: pullback(ctx, [3.6, 5.2, 9.4], [.55, .55, 0]),
+          resize: pullback(ctx, [3.4, 4.7, 8.6], [.75, .75, 0]),
           pick: function (o) { sell(o.userData.id); },
           frame: function (now, dt) {
             if (ctx.still) return;
@@ -173,17 +173,17 @@
   function mine(host, things) {
     if (!window.ND) return null;
     var f = follow(host, function () {
-      return ND.stage(host, { fov: 32, camera: [3.4, 5, 9.2], look: [.4, .55, 0], build: function (ctx) {
+      return ND.stage(host, { fov: 32, camera: [3.4, 4.7, 8.6], look: [.75, .8, 0], build: function (ctx) {
         var k = kit(ctx), all = []; ctx.scene.add(shell(k));
         var who = k.make(MODELS.person); who.position.set(4.15, 0, .55); who.rotation.y = -1.3; ctx.scene.add(who);
         // big things first, so they get the places along the wall
         var big = { sofa: 9, bed: 9, shelf: 8, fridge: 8, dresser: 7, tv: 6, desk: 6, armchair: 5, bike: 4 };
         things.map(function (t) { return { m: modelFor(t.title), t: t }; }).sort(function (a, z) { return (big[z.m] || 1) - (big[a.m] || 1); }).slice(0, SPOTS.length).forEach(function (q, i) {
           var g = k.make(MODELS[q.m]), p = SPOTS[i]; g.position.set(p[0], 0, p[1]); g.rotation.y = p[2]; if (q.m === 'bed') g.scale.setScalar(.8); ctx.scene.add(g);
-          var tg = k.tag(q.t.tag === 'Make an offer' ? 'Offer' : q.t.tag, q.t.held ? 'held' : q.t.tag === 'Free' ? 'free' : ''), box = new k.T.Box3().setFromObject(g); tg.scale.multiplyScalar(.82);
+          var tg = k.tag(q.t.tag === 'Make an offer' ? 'Offer' : q.t.tag, q.t.held ? 'held' : q.t.tag === 'Free' ? 'free' : ''), box = new k.T.Box3().setFromObject(g); tg.scale.multiplyScalar(1.05);
           tg.position.set(p[0], box.max.y + .28, p[1]); ctx.scene.add(tg); g.traverse(function (o) { o.userData.i = i; }); ctx.pickables.push(g); all.push({ g: g, tg: tg, y: tg.position.y, hop: 0 });
         });
-        return { resize: pullback(ctx, [3.4, 5, 9.2], [.4, .55, 0]), pick: function (o) { var a = all[o.userData.i]; if (a) a.hop = .6; },
+        return { resize: pullback(ctx, [3.4, 4.7, 8.6], [.75, .8, 0]), pick: function (o) { var a = all[o.userData.i]; if (a) a.hop = .6; },
           frame: function (now, dt) { if (ctx.still) return; who.rotation.z = Math.sin(now * 1.6) * .03; all.forEach(function (a) { a.hop = Math.max(0, a.hop - dt); var y = Math.abs(Math.sin(a.hop / .3 * Math.PI)) * .22; a.g.position.y = y; a.tg.position.y = a.y + y; }); } };
       } });
     });
@@ -218,8 +218,8 @@
               person = [ow / 2 + 62, 40];
             } else {
               parts = [b(side, oh + top, 12, -(ow + side) / 2, 0, 0, wall), b(side, oh + top, 12, (ow + side) / 2, 0, 0, wall), b(ow, top, 12, 0, oh, 0, wall),
-                b(6, oh, 16, -(ow / 2 + 3), 0, 0, CREAM), b(6, oh, 16, ow / 2 + 3, 0, 0, CREAM), b(ow + 12, 6, 16, 0, oh, 0, CREAM), b(ow + side * 2 + 60, 4, 420, 0, -4, 0, floor)];
-              person = [ow / 2 + 55, 70];
+                b(6, oh, 16, -(ow / 2 + 3), 0, 0, CREAM), b(6, oh, 16, ow / 2 + 3, 0, 0, CREAM), b(ow + 12, 6, 16, 0, oh, 0, CREAM), b(ow + side * 2 + 30, 4, 330, 0, -4, 10, floor)];
+              person = [ow / 2 + 72, 45];
             }
             reach = Math.max(ow + side * 2, oh + 40, 230); info = { way: way, base: base, oh: oh, deep: deep };
           }
@@ -231,7 +231,7 @@
           }
           var z = 2.55 / reach; world.scale.setScalar(z);
           if (way === 'stairs') { world.position.set(-info.len * z * .42, 0, -info.len * z * .42); ctx.camera.position.set(2.3, 4.6, 3.9); ctx.camera.lookAt(0, .1, 0); }
-          else { world.position.set(-.15, 0, 0); ctx.camera.position.set(2.6, 2.3, 5); ctx.camera.lookAt(0, way === 'car' ? .7 : 1, -.1); }
+          else { world.position.set(-.15, 0, 0); ctx.camera.position.set(3.1, 2.7, 5.9); ctx.camera.lookAt(.1, way === 'car' ? .75 : .95, 0); }
           move(ctx.still ? 1.9 : 0); var h = f && f.now(); if (h) h.redraw();
         };
         function move(t) {
@@ -242,7 +242,7 @@
             var a = Math.max(0, Math.min(1, (e - .3) / .4)), ang = a * Math.PI / 2, inx = Math.max(0, 1 - e / .3) * far, outz = Math.max(0, (e - .7) / .3) * far;
             box.position.set(L * Math.cos(ang) / 2 + D * Math.sin(ang) / 2 + inx, g[1] / 2 + 1, L * Math.sin(ang) / 2 + D * Math.cos(ang) / 2 + outz); box.rotation.y = ang; return;
           }
-          var tilt = r.tilt * Math.PI / 180, up = (Math.abs(g[0] * Math.sin(tilt)) + Math.abs(g[1] * Math.cos(tilt))) / 2, start = g[2] / 2 + 95, end = info.way === 'car' ? -g[2] / 2 - 4 : -g[2] / 2 - 60;
+          var tilt = r.tilt * Math.PI / 180, up = (Math.abs(g[0] * Math.sin(tilt)) + Math.abs(g[1] * Math.cos(tilt))) / 2, start = g[2] / 2 + 60, end = info.way === 'car' ? -g[2] / 2 - 4 : -g[2] / 2 - 60;
           e = ease(Math.min(1, p / .72)); var zpos = start + (end - start) * e; if (no) zpos = Math.max(g[2] / 2 + 8 + Math.abs(Math.sin(t * 5)) * 5 * (e > .4 ? 1 : 0), zpos);
           box.rotation.z = tilt; box.position.set(0, info.base + (no ? up : Math.max(up, Math.min(info.oh / 2, up + 2))) + 1, zpos);
         }
