@@ -11,7 +11,7 @@ import re
 
 import anvil.server
 import anvil.users
-from anvil.tables import app_tables
+from anvil.tables import TransactionConflict, app_tables
 
 
 def now():
@@ -71,10 +71,25 @@ def require_admin():
     return u
 
 
+NO_NAME = "A neighbour"
+
+
 def name_of(user):
+    """The name other people see: the one the person typed, never built from their email address."""
     if user is None:
         return "Someone"
-    return user["display_name"] or (user["email"] or "Someone").split("@")[0].capitalize()
+    name = (user["display_name"] or "").strip()
+    return name if name and "@" not in name else NO_NAME
+
+
+def own_name(user):
+    """What the person sees about themselves (and admins in the user list): falls back to their own email."""
+    return (user["display_name"] or "").strip() or (user["email"] or "Someone").split("@")[0].capitalize()
+
+
+def first_name(user):
+    name = name_of(user)
+    return name if name == NO_NAME else name.split(" ")[0]
 
 
 def row_by_id(table, row_id):
@@ -83,8 +98,17 @@ def row_by_id(table, row_id):
         return None
     try:
         return table.get_by_id(row_id)
+    except TransactionConflict:  # let Anvil run the transaction again: swallowing this loses somebody's save
+        raise
     except Exception:
         return None
+
+
+def must(row):
+    """A row that has to be there inside a transaction (it was a moment ago). Gone = the whole thing stops."""
+    if row is None:
+        raise LookupError("This was deleted meanwhile. Please reload the page.")
+    return row
 
 
 def rate_limited(key, limit, seconds):
@@ -110,6 +134,86 @@ def set_setting(key, value):
         app_tables.app_settings.add_row(key=key, value=value)
     else:
         row["value"] = value
+
+
+# ----------------------------------------------------------------------------------------------- new tables and columns
+# Pushed code can run before the user accepts a schema change in the Anvil editor: read new columns with col(), new
+# tables with table(), write new columns with set_cols().
+_known: dict = {}
+
+
+def col(row, name, default=None):
+    """row[name], or default when it's empty or the column isn't there yet."""
+    try:
+        v = row[name]
+    except TransactionConflict:
+        raise
+    except Exception:
+        return default
+    return default if v is None else v
+
+
+def table(name):
+    """The table, or None when it isn't there yet."""
+    try:
+        return getattr(app_tables, name)
+    except TransactionConflict:
+        raise
+    except Exception:
+        return None
+
+
+def has_col(table_name, column):
+    if (table_name, column) in _known:
+        return True
+    t = table(table_name)
+    if t is None or column not in [c["name"] for c in t.list_columns()]:
+        return False
+    _known[(table_name, column)] = True   # only "yes" is remembered: "no" can change any minute
+    return True
+
+
+def new_cols(table_name, **values):
+    """Only the values whose column exists (for add_row(**...) and update(**...))."""
+    return {k: v for k, v in values.items() if has_col(table_name, k)}
+
+
+NOT_YET = "That isn't switched on yet. Please try again later."
+
+
+# ----------------------------------------------------------------------------------------------- the seller's own clock
+import zoneinfo  # noqa: E402
+
+HOME_TZ = "America/Toronto"   # Montréal's clock, for a browser that doesn't say where it is
+
+
+def clean_tz(name):
+    try:
+        zoneinfo.ZoneInfo(str(name or ""))
+        return str(name)
+    except Exception:
+        return HOME_TZ
+
+
+def today_in(tz):
+    """The calendar day it is right now for somebody in that time zone."""
+    return now().astimezone(zoneinfo.ZoneInfo(clean_tz(tz))).date()
+
+
+def parse_day(value):
+    try:
+        return dt.date.fromisoformat(str(value or "")[:10])
+    except ValueError:
+        return None
+
+
+CONTACT = re.compile(r"[\w.+-]+@[\w-]+\.\w+|https?://|www\.|\b[\w-]+\.(com|ca|net|org|io|me|app|co|info)\b|(?:\d[\s().-]*){10,}"
+                     r"|\b\d{3}[\s.-]\d{4}\b|(?:^|\s)@\w{3,}", re.I)
+
+
+def has_contact(text):
+    """A phone number, an email address, a link or an @name in text that everybody can read."""
+    return bool(CONTACT.search(text or ""))
 
 
 # ----------------------------------------------------------------------------------------------- this app

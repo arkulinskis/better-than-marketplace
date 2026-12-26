@@ -6,12 +6,12 @@ The chat page polls (poll_chat) every few seconds while it's open; the tab bar p
 import re
 
 import anvil.server
-from anvil.tables import app_tables
+from anvil.tables import TransactionConflict, app_tables
 import anvil.tables as tables
 import anvil.tables.query as q
 
 from . import common as C
-from . import Market
+from . import Holds, Market
 
 MAX_TEXT = 1000
 
@@ -38,6 +38,8 @@ def _kind(m):
     read through a guard until the user accepts the schema change)."""
     try:
         return m["kind"] or ""
+    except TransactionConflict:
+        raise
     except Exception:
         return ""
 
@@ -60,7 +62,7 @@ def _auto_answer(c, r, text):
     the buyer isn't left waiting and the seller doesn't have to type "yes" for the hundredth time."""
     if len(text) > 120 or not AVAILABLE.search(text):
         return
-    first = (C.name_of(r["owner"]) or "the seller").split(" ")[0]
+    first = C.first_name(r["owner"]) if r["owner"]["display_name"] else "the seller"
     if r["status"] == "reserved":
         answer = "Auto-answer: it's reserved for someone right now. Ask %s if you can be next in line." % first
     else:
@@ -68,12 +70,39 @@ def _auto_answer(c, r, text):
                   % (_ago(r["created"]), first))
     try:
         app_tables.messages.add_row(chat=c, sender=None, text=answer, created=C.now(), is_demo=False, kind="auto")
+    except TransactionConflict:
+        raise
     except Exception:
         pass  # the kind column isn't there yet: no auto-answer
 
 
+def say(c, text):
+    """A line from the app itself, unread for both people (an item went back on sale, a slot was booked)."""
+    now = C.now()
+    app_tables.messages.add_row(chat=c, sender=None, text=text, created=now, is_demo=bool(c["is_demo"]), **C.new_cols("messages", kind="auto"))
+    c.update(last_at=now, last_text=text[:140], last_sender=None, buyer_unread=(c["buyer_unread"] or 0) + 1,
+             seller_unread=(c["seller_unread"] or 0) + 1)
+
+
+def _note_reply(c, me, now):
+    """The first answer in a chat sets how long it took (minutes), for "usually replies within an hour"."""
+    side, other = ("buyer", "seller") if c["buyer"] == me else ("seller", "buyer")
+    name = side + "_reply"
+    if not C.has_col("chats", name) or c[name] is not None:
+        return
+    first = None
+    for m in app_tables.messages.search(tables.order_by("created"), chat=c):
+        if m["sender"] == me:
+            c[name] = -1   # they wrote first, or the chat is older than this column: nothing to measure
+            return
+        if first is None and m["sender"] == c[other] and m["sender"] is not None:
+            first = m["created"]
+    c[name] = round((now - first).total_seconds() / 60.0, 1) if first is not None else -1
+
+
 def _add(c, me, text):
     now = C.now()
+    _note_reply(c, me, now)
     m = app_tables.messages.add_row(chat=c, sender=me, text=text, created=now, is_demo=False)
     other = "seller_unread" if c["buyer"] == me else "buyer_unread"
     c.update(last_at=now, last_text=text[:140], last_sender=me, **{other: (c[other] or 0) + 1})
@@ -103,15 +132,26 @@ def start_chat(listing_key, text):
     text, problem = _clean(text)
     if problem:
         return problem
-    c = app_tables.chats.get(listing=r, buyer=me)
-    new = c is None
-    if c is None:
-        c = app_tables.chats.add_row(key=C.token(12), listing=r, title=r["title"], buyer=me, seller=r["owner"],
-                                     created=C.now(), buyer_unread=0, seller_unread=0, is_demo=False)
+    return C.ok(chat=_start(r["key"], me, text))
+
+
+def chat_for(r, buyer):
+    """The one chat about this item with this buyer, made if needed (call inside a transaction)."""
+    c = app_tables.chats.get(listing=r, buyer=buyer)
+    if c is not None:
+        return c, False
+    return app_tables.chats.add_row(key=C.token(12), listing=r, title=r["title"], buyer=buyer, seller=r["owner"],
+                                    created=C.now(), buyer_unread=0, seller_unread=0, is_demo=False), True
+
+
+@tables.in_transaction
+def _start(listing_key, me, text):
+    r = C.must(app_tables.listings.get(key=listing_key))
+    c, new = chat_for(r, me)
     _add(c, me, text)
     if new:
         _auto_answer(c, r, text)
-    return C.ok(chat=c["key"])
+    return c["key"]
 
 
 def _summary(c, me):
@@ -119,11 +159,13 @@ def _summary(c, me):
     role = _role(c, me)
     other = c["seller"] if role == "buying" else c["buyer"]
     keys = (r["photo_keys"] or []) if r is not None else []
+    mode, price = Market.price_now(r) if r is not None else (None, None)
+    held = Holds.chat_of(r) if r is not None else None
     return {"key": c["key"], "title": c["title"], "role": role, "other": C.name_of(other),
             "other_key": C.public_key(other) if other is not None else None,
             "cover": keys[0] if keys else None, "listing": r["key"] if r is not None else None,
-            "status": r["status"] if r is not None else "gone", "price": r["price"] if r is not None else None,
-            "price_mode": r["price_mode"] if r is not None else None, "last_text": c["last_text"] or "",
+            "status": r["status"] if r is not None else "gone", "price": price, "price_mode": mode,
+            "held": "" if held is None else "you" if held == c else "other", "last_text": c["last_text"] or "",
             "last_mine": c["last_sender"] == me, "last_at": C.iso(c["last_at"] or c["created"]),
             "unread": (c["buyer_unread"] if role == "buying" else c["seller_unread"]) or 0,
             # the item's area (~1 km, like its map circle): where "Find a safe spot" looks around
@@ -150,10 +192,25 @@ def get_chat(key):
     c, problem = _chat(key, me)
     if problem:
         return problem
+    Holds.settle_chat(c)
+    c = C.must(app_tables.chats.get(key=key))
     _mark_read(c, me)
     msgs = list(app_tables.messages.search(tables.order_by("created"), chat=c))[-300:]
+    other = c["seller"] if c["buyer"] == me else c["buyer"]
     from . import Pickup
-    return C.ok(chat=_summary(c, me), messages=[_msg(m, me) for m in msgs], plan=Pickup.plan_dict(c, me))
+    return C.ok(chat=_summary(c, me), messages=[_msg(m, me) for m in msgs], signals=Pickup.signals(other) if other is not None else None,
+                **_extras(c, me))
+
+
+def _extras(c, me):
+    """The cards above a chat: the pick-up plan, the offer, the times the seller put out (buyer only)."""
+    from . import Offers, Pickup, Slots
+    r = c["listing"]
+    slots = []
+    if r is not None and c["buyer"] == me and r["owner"] is not None and Holds.free_for(r, c):
+        slots = Slots.open_times(r["owner"], me)
+    return {"plan": Pickup.plan_dict(c, me), "offer": Offers.offer_dict(c, me), "slots": slots,
+            "status": r["status"] if r is not None else "gone"}
 
 
 @anvil.server.callable(require_user=True)
@@ -168,8 +225,13 @@ def send_message(key, text):
     text, problem = _clean(text)
     if problem:
         return problem
-    m = _add(c, me, text)
-    return C.ok(message=_msg(m, me))
+    return C.ok(message=_msg(add_line(c["key"], me, text), me))
+
+
+@tables.in_transaction
+def add_line(chat_key, me, text):
+    """One message, with the unread count: two people writing at the same moment both count."""
+    return _add(app_tables.chats.get(key=chat_key), me, text)
 
 
 @anvil.server.callable(require_user=True)
@@ -180,12 +242,12 @@ def poll_chat(key, after=None):
     c, problem = _chat(key, me)
     if problem:
         return problem
+    Holds.settle_chat(c)
     msgs = app_tables.messages.search(tables.order_by("created"), chat=c)
     if isinstance(after, str) and after:
         msgs = [m for m in msgs if C.iso(m["created"]) >= after]
     _mark_read(c, me)
-    from . import Pickup
-    return C.ok(messages=[_msg(m, me) for m in list(msgs)[-100:]], plan=Pickup.plan_dict(c, me))
+    return C.ok(messages=[_msg(m, me) for m in list(msgs)[-100:]], **_extras(c, me))
 
 
 @anvil.server.callable(require_user=True)

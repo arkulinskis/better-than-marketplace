@@ -364,6 +364,12 @@ for name in M["DemoArt"].NAMES:
         assert s.startswith("<svg") and s.endswith("</svg>"), name
         ET.fromstring(s)  # valid XML (a repeated attribute makes the browser show a broken picture)
 
+# ---------------------------------------------------------------------------------- moving out: plans, sale, slots, offers, wanted
+sys.path.insert(0, str(HERE))
+import moving_tests  # noqa: E402
+
+moving_tests.run(call, as_user, denied, ok, bad, person, T, M, JPEG)
+
 # ---------------------------------------------------------------------------------- Privacy & Terms
 if "legal_server" in M:
     as_user(ana)
@@ -374,7 +380,7 @@ if "legal_server" in M:
 
 # ---------------------------------------------------------------------------------- every callable is covered by a permission check
 # A callable that changes data without require_user / a C.require_* check is a security hole. List the public ones here.
-PUBLIC = {"log_client_error", "session_ping", "get_me", "submit_feedback", "legal_state", "legal_accept", "browse", "get_listing", "seller_page"}
+PUBLIC = {"log_client_error", "session_ping", "get_me", "submit_feedback", "legal_state", "legal_accept", "browse", "get_listing", "seller_page", "sale_page", "meet_page", "list_wants", "lifetime_status", "lifetime_confirm"}
 for name, (f, need) in sorted(anvil.server.CALLABLES.items()):
     if name in PUBLIC:
         continue

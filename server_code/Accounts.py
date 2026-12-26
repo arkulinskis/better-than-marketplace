@@ -26,7 +26,7 @@ def spot_dict(user):
 def me_dict(user):
     if user is None:
         return None
-    return {"id": user.get_id(), "email": user["email"], "name": C.name_of(user),
+    return {"id": user.get_id(), "email": user["email"], "name": C.own_name(user), "public_name": C.name_of(user),
             "is_admin": C.is_admin(user), "joined": C.iso(user["signed_up"]),
             "key": C.public_key(user), "adult": C.is_adult(user), "spot": spot_dict(user)}
 

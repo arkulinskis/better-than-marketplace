@@ -24,7 +24,7 @@ def admin_overview():
 
 
 def _user(u):
-    return {"id": u.get_id(), "email": u["email"], "name": C.name_of(u), "is_admin": C.is_admin(u),
+    return {"id": u.get_id(), "email": u["email"], "name": C.own_name(u), "is_admin": C.is_admin(u),
             "enabled": u["enabled"] is not False, "joined": C.iso(u["signed_up"]), "last_seen": C.iso(u["last_seen"])}
 
 
@@ -74,6 +74,12 @@ def demo_remove():
     C.require_admin()
     DemoData.remove()
     return C.ok(demo={"state": DemoData.state(), "counts": DemoData.counts()})
+
+
+def _want(w):
+    if w is None:
+        return None
+    return {"key": w["key"], "title": w["title"], "note": w["note"] or "", "owner": C.name_of(w["owner"]), "hidden": bool(w["hidden"])}
 
 
 def _admin_card(r):
@@ -126,7 +132,7 @@ def admin_reports(status="open"):
         r = x["listing"]
         out.append({"id": x.get_id(), "reason": Market.REPORT_REASONS.get(x["reason"], x["reason"]), "details": x["details"] or "",
                     "created": C.iso(x["created"]), "reporter": C.name_of(x["reporter"]), "status": x["status"],
-                    "listing": _admin_card(r) if r is not None else None})
+                    "listing": _admin_card(r) if r is not None else None, "want": _want(C.col(x, "want"))})
     return {"reports": out, "open": len(app_tables.reports.search(status="open"))}
 
 
@@ -138,6 +144,22 @@ def admin_resolve_report(report_id, action):
     if x is None:
         return C.fail("That report no longer exists.")
     r = x["listing"]
+    w = C.col(x, "want")
+    if w is not None:   # a wanted post
+        if action not in ("dismiss", "hide", "delete"):
+            return C.fail("Unknown action.")
+        x["status"] = "dismissed" if action == "dismiss" else "done"
+        left = app_tables.reports.search(want=w, status="open")
+        if action == "dismiss":
+            if not left:
+                w.update(hidden=False, hidden_reason=None)
+        else:
+            w.update(hidden=True, hidden_reason="Hidden by a moderator after a report.")
+            for y in left:
+                y["status"] = "done"
+            if action == "delete":
+                w["status"] = "closed"
+        return C.ok()
     if action == "dismiss":
         x["status"] = "dismissed"
         if r is not None and not app_tables.reports.search(listing=r, status="open"):

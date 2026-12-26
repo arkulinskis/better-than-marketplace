@@ -9,7 +9,8 @@ The listings' pictures are drawn (DemoArt.py), around Montréal neighbourhoods.
 import datetime as dt
 
 import anvil
-from anvil.tables import app_tables
+import anvil.tables as tables
+from anvil.tables import TransactionConflict, app_tables
 
 from . import common as C
 from . import DemoArt
@@ -52,24 +53,54 @@ DEMO_LISTINGS = [
     (6, "Coral kettle", "kettle", "price", 14, "Stovetop, whistles loudly.", 100, "active", 1),
     (7, "Road bike (older)", "bike", "price", 120, "Steel frame, a few scratches, rides great.", 200, "sold", 2),
     (0, "Velvet armchair (green)", "armchair", "price", 70, "", 300, "sold", 1),
+    (0, "Writing desk", "desk", "price", 75, "Solid pine, one drawer. The legs come off in two minutes.", 10, "active", 2),
+    (0, "Tall shelf", "shelf", "price", 40, "Holds a lot of cookbooks.", 13, "active", 2),
+    (0, "Reading lamp", "lamp", "price", 25, "", 14, "active", 1),
+    (0, "Kitchen stool", "stool", "free", None, "Wobbles a little.", 16, "active", 1),
     (5, "Houseplant cuttings", "plant", "free", None, "Pothos and spider plant cuttings, bring a jar.", 240, "sold", 1),
 ]
+DEMO_SIZES = {"Yellow velvet armchair": (78, 92, 84), "Writing desk": (120, 74, 60), "Tall shelf": (80, 190, 30), "Small wooden desk": (100, 75, 55),
+              "Bookshelf": (80, 90, 28), "Road bike, 54 cm": (170, 100, 45), "Round brass mirror": (60, 60, 4)}
+# Maya is moving: her things on one page, two of them getting cheaper every day (title: (start, floor))
+DEMO_MOVE = (0, "Maya's moving sale", "Leaving for Halifax. Everything has to find a new home. Second floor, I help carry.",
+             ["Yellow velvet armchair", "Record player", "Over-ear headphones", "Writing desk", "Tall shelf", "Reading lamp", "Kitchen stool"])
+DEMO_PLANS = {"Writing desk": (110, 45), "Tall shelf": (60, 20)}
+# who, title, most they'd pay, note
+DEMO_WANTS = [(1, "Small bookshelf", 40, "Under 80 cm wide, it goes beside a door."), (4, "Kids bike, 16 inch", 60, ""),
+              (6, "Desk lamp", 20, "Warm light if possible."), (3, "Moving boxes", 0, "Any size, I pick up tonight."), (2, "Office chair", 50, "")]
 # Finished pickups per demo seller (their "Showed up to n of n pickups"); (seller, no-shows) gets that many misses.
 DEMO_PICKUPS = [5, 3, 7, 2, 4, 6, 1, 3]
 DEMO_NOSHOWS = {3: 1}
 # Tables that hold demo rows (each has an is_demo column). Children before parents.
 DEMO_TABLES = ["messages", "chats", "reports", "saves", "photos", "listings"]
-NEW_TABLES = ["meetups"]  # added 2026-11-20: may not exist until the user accepts the schema change
+NEW_TABLES = ["meetups", "moves", "slots", "wants"]  # may not exist until the user accepts the schema change
 
 
 def state():
-    return C.get_setting("demo", "never")  # "never" | "loaded" | "removed"
+    s = C.get_setting("demo", "never")  # "never" | "loading:<time>" | "loaded" | "removed"
+    return "loading" if str(s).startswith("loading") else s
 
 
 def ensure_loaded():
     """Call from the app's main data callables: loads the demo once, unless an admin removed it."""
-    if state() == "never":
+    s = str(C.get_setting("demo", "never"))
+    if s in ("loaded", "removed"):
+        return
+    if _claim():
         load()
+
+
+@tables.in_transaction
+def _claim():
+    """One visitor loads the demo, however many arrive at once (a load that died is taken over after two minutes)."""
+    s = str(C.get_setting("demo", "never"))
+    if s.startswith("loading:"):
+        if (C.now() - dt.datetime.fromisoformat(s.split(":", 1)[1])).total_seconds() < 120:
+            return False
+    elif s != "never":
+        return False
+    C.set_setting("demo", "loading:" + C.now().isoformat())
+    return True
 
 
 def _photo(owner, art, variant, created):
@@ -99,8 +130,42 @@ def load():
         for p in photos:
             p["listing"] = r
     _pickups(users)
+    _moving(users)
     C.set_setting("demo", "loaded")
     return counts()
+
+
+def _moving(users):
+    """Maya's moving sale with pick-up times, measurements on furniture, and a few wanted posts."""
+    now = C.now()
+    if C.has_col("listings", "size"):
+        for title, (w, h, d) in DEMO_SIZES.items():
+            for r in app_tables.listings.search(title=title, is_demo=True):
+                r["size"] = {"w": w, "h": h, "d": d}
+    who, title, note, things = DEMO_MOVE
+    if C.table("moves") is not None and C.has_col("listings", "plan"):
+        today = C.today_in(C.HOME_TZ)
+        m = app_tables.moves.add_row(owner=users[who], key=C.token(10), title=title, note=note, until=(today + dt.timedelta(days=8)).isoformat(),
+                                     tz=C.HOME_TZ, status="open", views=31, created=now, updated=now, is_demo=True)
+        for name in things:
+            r = C.must(app_tables.listings.get(title=name, is_demo=True))
+            r["move"] = m
+            if name in DEMO_PLANS:
+                start, floor = DEMO_PLANS[name]
+                r.update(price=float(start), plan={"start": float(start), "floor": float(floor), "from": (today - dt.timedelta(days=6)).isoformat(),
+                                                   "until": (today + dt.timedelta(days=8)).isoformat(), "tz": C.HOME_TZ, "free": True})
+    if C.table("slots") is not None:
+        day = now.replace(hour=22, minute=0, second=0, microsecond=0)
+        for d in (1, 2, 4):
+            for half in (0, 1, 2):
+                app_tables.slots.add_row(owner=users[who], start=day + dt.timedelta(days=d, minutes=30 * half), minutes=30, place="Laurier metro, main entrance",
+                                         place_lat=45.5277, place_lng=-73.5866, taken=None, created=now, is_demo=True)
+    if C.table("wants") is not None:
+        for i, (who, title, most, note) in enumerate(DEMO_WANTS):
+            u = users[who]
+            app_tables.wants.add_row(owner=u, key=C.token(10), title=title, note=note, max_price=float(most) if most else None, area=u["spot_label"],
+                                     lat=u["spot_lat"], lng=u["spot_lng"], status="open", created=now - dt.timedelta(hours=5 * i + 2),
+                                     until=now + dt.timedelta(days=3650), hidden=False, is_demo=True)
 
 
 def _pickups(users):
@@ -116,7 +181,7 @@ def _pickups(users):
                                            place="Metro station entrance", status="confirmed", buyer_mark=buyer_mark,
                                            seller_mark=seller_mark, created=when - dt.timedelta(days=1), updated=when,
                                            is_demo=True)
-    except Exception:
+    except AttributeError:
         pass  # no meetups table yet
 
 
@@ -129,20 +194,24 @@ def remove(remember=True):
             try:
                 for m in app_tables.meetups.search(chat=c):
                     m.delete()
-            except Exception:
+            except TransactionConflict:
+                raise
+            except AttributeError:
                 pass
             for m in app_tables.messages.search(chat=c):
                 m.delete()
+            from . import Pickup
+            Pickup.delete_for_chats([c])
             c.delete()
     for t in (app_tables.saves, app_tables.reports):
         for x in t.search():
-            if x["listing"] in demo_listings:
+            if x["listing"] in demo_listings or (x["listing"] is None and C.col(C.col(x, "want", {}), "is_demo")):
                 x.delete()
     for name in NEW_TABLES:
         try:
             for r in getattr(app_tables, name).search(is_demo=True):
                 r.delete()
-        except Exception:
+        except AttributeError:   # not there yet
             pass
     for name in DEMO_TABLES:
         for r in getattr(app_tables, name).search(is_demo=True):

@@ -1,5 +1,228 @@
 allow_embedding: false
 db_schema:
+  moves:
+    client: none
+    columns:
+    - admin_ui: {order: 0, width: 180}
+      name: owner
+      target: users
+      type: link_single
+    - admin_ui: {order: 1, width: 180}
+      name: key
+      type: string
+    - admin_ui: {order: 2, width: 180}
+      name: title
+      type: string
+    - admin_ui: {order: 3, width: 180}
+      name: note
+      type: string
+    - admin_ui: {order: 4, width: 180}
+      name: until
+      type: string
+    - admin_ui: {order: 5, width: 180}
+      name: tz
+      type: string
+    - admin_ui: {order: 6, width: 180}
+      name: status
+      type: string
+    - admin_ui: {order: 7, width: 180}
+      name: views
+      type: number
+    - admin_ui: {order: 8, width: 180}
+      name: created
+      type: datetime
+    - admin_ui: {order: 9, width: 180}
+      name: updated
+      type: datetime
+    - admin_ui: {order: 10, width: 180}
+      name: is_demo
+      type: bool
+    indexes: []
+    server: full
+    title: Moving sales
+  slots:
+    client: none
+    columns:
+    - admin_ui: {order: 0, width: 180}
+      name: owner
+      target: users
+      type: link_single
+    - admin_ui: {order: 1, width: 180}
+      name: start
+      type: datetime
+    - admin_ui: {order: 2, width: 180}
+      name: minutes
+      type: number
+    - admin_ui: {order: 3, width: 180}
+      name: place
+      type: string
+    - admin_ui: {order: 4, width: 180}
+      name: place_lat
+      type: number
+    - admin_ui: {order: 5, width: 180}
+      name: place_lng
+      type: number
+    - admin_ui: {order: 6, width: 180}
+      name: taken
+      target: chats
+      type: link_single
+    - admin_ui: {order: 7, width: 180}
+      name: created
+      type: datetime
+    - admin_ui: {order: 8, width: 180}
+      name: is_demo
+      type: bool
+    indexes: []
+    server: full
+    title: Pick-up slots
+  offers:
+    client: none
+    columns:
+    - admin_ui: {order: 0, width: 180}
+      name: key
+      type: string
+    - admin_ui: {order: 1, width: 180}
+      name: chat
+      target: chats
+      type: link_single
+    - admin_ui: {order: 2, width: 180}
+      name: buyer
+      target: users
+      type: link_single
+    - admin_ui: {order: 3, width: 180}
+      name: seller
+      target: users
+      type: link_single
+    - admin_ui: {order: 4, width: 180}
+      name: items
+      type: simpleObject
+    - admin_ui: {order: 5, width: 180}
+      name: amount
+      type: number
+    - admin_ui: {order: 6, width: 180}
+      name: status
+      type: string
+    - admin_ui: {order: 7, width: 180}
+      name: created
+      type: datetime
+    - admin_ui: {order: 8, width: 180}
+      name: updated
+      type: datetime
+    - admin_ui: {order: 9, width: 180}
+      name: is_demo
+      type: bool
+    indexes: []
+    server: full
+    title: Offers
+  friend_links:
+    client: none
+    columns:
+    - admin_ui: {order: 0, width: 180}
+      name: token
+      type: string
+    - admin_ui: {order: 1, width: 180}
+      name: chat
+      target: chats
+      type: link_single
+    - admin_ui: {order: 2, width: 180}
+      name: user
+      target: users
+      type: link_single
+    - admin_ui: {order: 3, width: 180}
+      name: created
+      type: datetime
+    - admin_ui: {order: 4, width: 180}
+      name: ended
+      type: bool
+    indexes: []
+    server: full
+    title: Friend links
+  wants:
+    client: none
+    columns:
+    - admin_ui: {order: 0, width: 180}
+      name: owner
+      target: users
+      type: link_single
+    - admin_ui: {order: 1, width: 180}
+      name: key
+      type: string
+    - admin_ui: {order: 2, width: 180}
+      name: title
+      type: string
+    - admin_ui: {order: 3, width: 180}
+      name: note
+      type: string
+    - admin_ui: {order: 4, width: 180}
+      name: max_price
+      type: number
+    - admin_ui: {order: 5, width: 180}
+      name: area
+      type: string
+    - admin_ui: {order: 6, width: 180}
+      name: lat
+      type: number
+    - admin_ui: {order: 7, width: 180}
+      name: lng
+      type: number
+    - admin_ui: {order: 8, width: 180}
+      name: status
+      type: string
+    - admin_ui: {order: 9, width: 180}
+      name: created
+      type: datetime
+    - admin_ui: {order: 10, width: 180}
+      name: until
+      type: datetime
+    - admin_ui: {order: 11, width: 180}
+      name: hidden
+      type: bool
+    - admin_ui: {order: 12, width: 180}
+      name: hidden_reason
+      type: string
+    - admin_ui: {order: 13, width: 180}
+      name: is_demo
+      type: bool
+    indexes: []
+    server: full
+    title: Wanted posts
+  lifetime_purchases:
+    client: none
+    columns:
+    - admin_ui: {order: 0, width: 200}
+      name: user
+      target: users
+      type: link_single
+    - admin_ui: {order: 1, width: 220}
+      name: email
+      type: string
+    - admin_ui: {order: 2, width: 110}
+      name: status
+      type: string
+    - admin_ui: {order: 3, width: 90}
+      name: amount
+      type: number
+    - admin_ui: {order: 4, width: 70}
+      name: currency
+      type: string
+    - admin_ui: {order: 5, width: 200}
+      name: session
+      type: string
+    - admin_ui: {order: 6, width: 200}
+      name: payment_intent
+      type: string
+    - admin_ui: {order: 7, width: 180}
+      name: created
+      type: datetime
+    - admin_ui: {order: 8, width: 180}
+      name: updated
+      type: datetime
+    - admin_ui: {order: 9, width: 220}
+      name: note
+      type: string
+    indexes: []
+    server: full
+    title: Lifetime purchases
   app_settings:
     client: none
     columns:
@@ -83,6 +306,12 @@ db_schema:
         width: 200
       name: is_demo
       type: bool
+    - admin_ui: {order: 12, width: 180}
+      name: buyer_reply
+      type: number
+    - admin_ui: {order: 13, width: 180}
+      name: seller_reply
+      type: number
     indexes: []
     server: full
     title: Chats
@@ -279,6 +508,26 @@ db_schema:
         width: 200
       name: is_demo
       type: bool
+    - admin_ui: {order: 18, width: 180}
+      name: plan
+      type: simpleObject
+    - admin_ui: {order: 19, width: 180}
+      name: size
+      type: simpleObject
+    - admin_ui: {order: 20, width: 180}
+      name: move
+      target: moves
+      type: link_single
+    - admin_ui: {order: 21, width: 180}
+      name: held_chat
+      target: chats
+      type: link_single
+    - admin_ui: {order: 22, width: 180}
+      name: held_until
+      type: datetime
+    - admin_ui: {order: 23, width: 180}
+      name: via
+      type: string
     indexes: []
     server: full
     title: Listings
@@ -483,6 +732,10 @@ db_schema:
         width: 200
       name: is_demo
       type: bool
+    - admin_ui: {order: 7, width: 180}
+      name: want
+      target: wants
+      type: link_single
     indexes: []
     server: full
     title: Reports
@@ -511,6 +764,9 @@ db_schema:
         width: 200
       name: is_demo
       type: bool
+    - admin_ui: {order: 4, width: 180}
+      name: seen_price
+      type: number
     indexes: []
     server: full
     title: Saves
@@ -641,6 +897,8 @@ metadata:
 name: Better Than Marketplace
 native_deps:
   head_html: |
+    <link rel="stylesheet" href="_/theme/nd.css?v=5bbedab50d">
+    <script defer src="_/theme/nd-stage.js?v=e8e42a9000"></script>
     <script src="_/theme/legal-kit.js?v=f8f6d5f50f"></script>
     <!-- seo:start (APP_MAKER/seo: edit seo/apps/betterthanmarketplace.json and run seo.py, not here) -->
     <link rel="canonical" href="https://marketplace.arkvital.com/">

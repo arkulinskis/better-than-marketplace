@@ -13,7 +13,7 @@ import anvil.tables as tables
 import anvil.tables.query as q
 
 from . import common as C
-from . import DemoData
+from . import DemoData, Holds
 
 LIVE = ("active", "reserved")
 PRICE_MODES = ("price", "free", "offer")
@@ -40,9 +40,42 @@ def dist(r, origin):
     return round(C.km_between(origin["lat"], origin["lng"], r["lat"], r["lng"]), 1)
 
 
+def plan_of(r):
+    """The item's price plan {start, floor, from, until, tz, free}, or None. Owner only: buyers never see the floor
+    or the dates, just the price of today and what it was."""
+    p = C.col(r, "plan")
+    if not isinstance(p, dict) or r["price_mode"] != "price" or r["status"] == "sold":
+        return None
+    return p if p.get("start") and p.get("floor") and p.get("from") and p.get("until") else None
+
+
+def plan_price(p, day):
+    """(price_mode, price) of a plan on a calendar day in the seller's time zone. A step every midnight, whole dollars,
+    never under the floor; after the last day the floor, or free if the seller chose that."""
+    start, floor = float(p["start"]), float(p["floor"])
+    first, last = C.parse_day(p["from"]), C.parse_day(p["until"])
+    if first is None or last is None or day <= first:
+        return "price", start
+    if day > last:
+        return ("free", None) if p.get("free") else ("price", floor)
+    now = start - (start - floor) * (day - first).days / float((last - first).days)
+    return "price", max(floor, min(start, float(int(now + 0.5))))
+
+
+def price_now(r):
+    """(price_mode, price) right now. Every place that shows, sorts, filters or adds up a price asks here."""
+    p = plan_of(r)
+    if p is None:
+        return r["price_mode"] or "price", r["price"]
+    return plan_price(p, C.today_in(p.get("tz")))
+
+
 def card(r, me=None, origin=None, saved=None):
     keys = r["photo_keys"] or []
-    return {"key": r["key"], "title": r["title"], "price": r["price"], "price_mode": r["price_mode"] or "price",
+    mode, price = price_now(r)
+    p = plan_of(r)
+    was = p["start"] if p and (mode == "free" or price < p["start"]) else None
+    return {"key": r["key"], "title": r["title"], "price": price, "price_mode": mode, "was": was,
             "status": r["status"], "area": r["area"] or "", "dist": dist(r, origin), "cover": keys[0] if keys else None,
             "photos": len(keys), "posted": C.iso(r["bumped"] or r["created"]), "sold_at": C.iso(r["sold_at"]),
             "demo": bool(r["is_demo"]), "mine": me is not None and r["owner"] == me,
@@ -96,12 +129,16 @@ def browse(opts=None):
     out = []
     day_ago = C.now() - dt.timedelta(days=1)
     for r in rows:
+        r = Holds.settle(r)
+        if r is None:
+            continue
+        mode, price = price_now(r)
         d = dist(r, origin)
         if origin and radius and (d is None or d > radius):
             continue
-        if flt == "free" and r["price_mode"] != "free":
+        if flt == "free" and mode != "free":
             continue
-        if flt == "under20" and not (r["price_mode"] == "free" or (r["price_mode"] == "price" and (r["price"] or 0) <= 20)):
+        if flt == "under20" and not (mode == "free" or (mode == "price" and (price or 0) <= 20)):
             continue
         if flt == "today" and (r["bumped"] or r["created"]) < day_ago:
             continue
@@ -109,20 +146,19 @@ def browse(opts=None):
             hay = ((r["title"] or "") + " " + (r["note"] or "") + " " + (r["area"] or "")).lower()
             if not all(w in hay for w in words):
                 continue
-        out.append((r, d))
+        out.append((r, d, mode, price or 0))
     newest = lambda x: (x[0]["bumped"] or x[0]["created"]).timestamp()  # noqa: E731
     if sort == "near":
         out.sort(key=lambda x: (x[1] if x[1] is not None else 9e9, -newest(x)))
     elif sort == "cheap":
-        out.sort(key=lambda x: (0 if x[0]["price_mode"] == "free" else 1 if x[0]["price_mode"] == "price" else 2,
-                                x[0]["price"] or 0, -newest(x)))
+        out.sort(key=lambda x: (0 if x[2] == "free" else 1 if x[2] == "price" else 2, x[3], -newest(x)))
     else:
         out.sort(key=lambda x: -newest(x))
     # reserved items sink below available ones, keeping the chosen order within each group
     out.sort(key=lambda x: x[0]["status"] == "reserved")
     saved = saved_keys(me)
     page = out[offset:offset + limit]
-    return {"items": [card(r, me, origin, saved) for r, _ in page], "total": len(out), "sort": sort,
+    return {"items": [card(x[0], me, origin, saved) for x in page], "total": len(out), "sort": sort,
             "origin": {"label": origin["label"]} if origin else None,
             "next": offset + limit if offset + limit < len(out) else None}
 
@@ -132,7 +168,12 @@ def seller_dict(u):
     active = len(app_tables.listings.search(owner=u, status=q.any_of(*LIVE), hidden=False))
     from . import Pickup  # (Pickup -> Chat -> Market: imported here to avoid a cycle)
     return {"key": C.public_key(u), "name": C.name_of(u), "since": C.iso(u["signed_up"]), "area": u["spot_label"] or "",
-            "sold": sold, "active": active, "demo": bool(u["is_demo"]), "pickups": Pickup.record(u)}
+            "sold": sold, "active": active, "demo": bool(u["is_demo"]), "pickups": Pickup.record(u), "signals": Pickup.signals(u)}
+
+
+def size_of(r):
+    s = C.col(r, "size")
+    return s if isinstance(s, dict) and s.get("w") and s.get("h") and s.get("d") else None
 
 
 @anvil.server.callable
@@ -140,7 +181,7 @@ def get_listing(key, opts=None):
     """One listing with everything its page shows."""
     DemoData.ensure_loaded()
     me = C.me()
-    r = listing_by_key(key)
+    r = Holds.settle(listing_by_key(key))
     if not can_see(r, me):
         return C.fail("This item isn't available any more.")
     mine = me is not None and r["owner"] == me
@@ -165,8 +206,32 @@ def get_listing(key, opts=None):
                views=(r["views"] or 0) if mine or C.is_admin(me) else None,
                chats=len(app_tables.chats.search(listing=r)) if mine else None,
                can_bump=mine and r["status"] in LIVE and _bump_wait(r) == 0, hidden_reason=r["hidden_reason"] if mine else None,
-               more=[card(x, me, origin, saved) for x in more])
+               more=[card(x, me, origin, saved) for x in more], size=size_of(r))
+    from . import Moves, Slots  # (they use this module)
+    held = Holds.chat_of(r)
+    out.update(held_for_me=bool(held is not None and me is not None and held["buyer"] == me), sale=Moves.badge(r),
+               slots=Slots.open_times(seller, me) if r["status"] == "active" else [],
+               slots_n=Slots.count_open(seller) if r["status"] == "active" else 0)
+    if mine:
+        out.update(plan=owner_plan(r), held=held["key"] if held is not None else None, held_name=C.first_name(held["buyer"]) if held is not None else None)
     return C.ok(item=out)
+
+
+def owner_plan(r):
+    """The price plan as its owner sees it, with every step still to come."""
+    p = plan_of(r)
+    if p is None:
+        return None
+    today, last = C.today_in(p.get("tz")), C.parse_day(p["until"])
+    steps, before = [], None
+    for i in range(0, max(0, (last - today).days) + (2 if p.get("free") else 1)):
+        day = today + dt.timedelta(days=i)
+        now = plan_price(p, day)
+        if now != before:
+            steps.append({"day": day.isoformat(), "mode": now[0], "price": now[1]})
+        before = now
+    return {"start": p["start"], "floor": p["floor"], "from": p["from"], "until": p["until"], "free": bool(p.get("free")),
+            "steps": steps, "over": today > last}
 
 
 def _bump_wait(r):
@@ -188,12 +253,13 @@ def seller_page(user_key, opts=None):
     me = C.me()
     origin = origin_for(opts, me)
     saved = saved_keys(me)
-    live = app_tables.listings.search(tables.order_by("bumped", ascending=False), owner=u, status=q.any_of(*LIVE), hidden=False)
+    live = [Holds.settle(r) for r in
+            app_tables.listings.search(tables.order_by("bumped", ascending=False), owner=u, status=q.any_of(*LIVE), hidden=False)]
     since = C.now() - dt.timedelta(days=SOLD_SHOWN_DAYS)
     sold = [r for r in app_tables.listings.search(tables.order_by("sold_at", ascending=False), owner=u, status="sold")
             if r["sold_at"] and r["sold_at"] >= since and not r["hidden"]]
     return C.ok(seller=seller_dict(u), mine=me is not None and u == me,
-                items=[card(r, me, origin, saved) for r in live], sold=[card(r, me, origin, saved) for r in sold[:12]])
+                items=[card(r, me, origin, saved) for r in live if r is not None], sold=[card(r, me, origin, saved) for r in sold[:12]])
 
 
 @anvil.server.callable(require_user=True)
@@ -208,7 +274,8 @@ def toggle_save(key):
         return C.ok(saved=False)
     if len(app_tables.saves.search(user=me)) >= 300:
         return C.fail("You've saved 300 items. Unsave a few first.")
-    app_tables.saves.add_row(user=me, listing=r, created=C.now(), is_demo=False)
+    app_tables.saves.add_row(user=me, listing=r, created=C.now(), is_demo=False,
+                             **C.new_cols("saves", seen_price=float(price_now(r)[1] or 0) if price_now(r)[0] != "offer" else None))
     return C.ok(saved=True)
 
 
@@ -216,10 +283,18 @@ def toggle_save(key):
 def my_saved(opts=None):
     me = C.require_user()
     origin = origin_for(opts, me)
-    rows = [s["listing"] for s in app_tables.saves.search(tables.order_by("created", ascending=False), user=me)]
-    rows = [r for r in rows if r is not None and can_see(r, me)]
-    keys = {r["key"] for r in rows}
-    return {"items": [card(r, me, origin, keys) for r in rows]}
+    out = []
+    for s in app_tables.saves.search(tables.order_by("created", ascending=False), user=me):
+        r = Holds.settle(s["listing"])
+        if r is None or not can_see(r, me):
+            continue
+        c = card(r, me, origin, {r["key"]})
+        seen = C.col(s, "seen_price")
+        if seen and r["status"] != "sold" and c["price_mode"] != "offer" and (c["price"] or 0) < seen:
+            c["down"] = seen - (c["price"] or 0)   # cheaper than when they saved it
+        out.append(c)
+    out.sort(key=lambda c: 0 if c.get("down") else 1)
+    return {"items": out, "down": len([c for c in out if c.get("down")])}
 
 
 @anvil.server.callable(require_user=True)
