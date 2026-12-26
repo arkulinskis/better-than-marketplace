@@ -1,0 +1,47 @@
+<anvil-form layout="Better_Than_Marketplace.Layouts.Shell">
+  <anvil-block slot="content">
+    <div class="ui-wrap bm-fit">
+      <div class="bm-lead"><h1>Will it fit?</h1><p class="muted" anvil:dom-node="about">Three sizes of the thing, two of your door. We turn it every way and tell you.</p></div>
+      <div class="bm-fitgrid">
+        <div class="bm-fitform">
+          <div class="ui-seg bm-unit" role="group" aria-label="Measured in">
+            <button type="button" data-unit="cm" anvil:name="u_cm" anvil:on-dom:click="self.unit_click">cm</button>
+            <button type="button" data-unit="in" anvil:name="u_in" anvil:on-dom:click="self.unit_click">inches</button>
+          </div>
+          <fieldset><legend>The thing</legend>
+            <div class="bm-three">
+              <label class="ui-field"><span>Width</span><anvil-component type="TextBox" name="w_box" prop:type="number"></anvil-component></label>
+              <label class="ui-field"><span>Height</span><anvil-component type="TextBox" name="h_box" prop:type="number"></anvil-component></label>
+              <label class="ui-field"><span>Depth</span><anvil-component type="TextBox" name="d_box" prop:type="number"></anvil-component></label>
+            </div>
+          </fieldset>
+          <fieldset><legend>Has to go</legend>
+            <div class="ui-seg" role="group" aria-label="Where it has to go">
+              <button type="button" data-way="door" anvil:name="w_door" anvil:on-dom:click="self.way_click">Through a door</button>
+              <button type="button" data-way="stairs" anvil:name="w_stairs" anvil:on-dom:click="self.way_click">Up the stairs</button>
+              <button type="button" data-way="car" anvil:name="w_car" anvil:on-dom:click="self.way_click">In a car</button>
+            </div>
+            <div class="bm-presets" anvil:name="presets" role="group" aria-label="Usual doors">
+              <button type="button" class="q-chip" data-door="30" anvil:on-dom:click="self.preset_click">30 inch door</button>
+              <button type="button" class="q-chip" data-door="32" anvil:on-dom:click="self.preset_click">32 inch</button>
+              <button type="button" class="q-chip" data-door="36" anvil:on-dom:click="self.preset_click">36 inch</button>
+            </div>
+            <div class="bm-three">
+              <label class="ui-field"><span anvil:dom-node="a_text"></span><anvil-component type="TextBox" name="a_box" prop:type="number"></anvil-component></label>
+              <label class="ui-field"><span anvil:dom-node="b_text"></span><anvil-component type="TextBox" name="b_box" prop:type="number"></anvil-component></label>
+              <label class="ui-field" anvil:name="c_field"><span anvil:dom-node="c_text"></span><anvil-component type="TextBox" name="c_box" prop:type="number"></anvil-component></label>
+            </div>
+            <p class="ui-hint" anvil:dom-node="tip"></p>
+          </fieldset>
+          <p class="ui-hint"><i class="ic ic-lock"></i> Your door, stairs and car stay in this browser. The seller doesn't see them.</p>
+        </div>
+        <div class="bm-fitout">
+          <div class="bm-fit3d" anvil:dom-node="scene" aria-hidden="true"></div>
+          <div class="bm-answer" anvil:name="answer" role="status"><b anvil:dom-node="verdict"></b><p anvil:dom-node="why"></p></div>
+          <p class="bm-measure"><b>Measure yourself before you pay.</b> Furniture has legs, handles and round corners, and a seller's tape can slip.</p>
+          <a class="ui-btn" href="#item" anvil:name="back_link"><i class="ic ic-back"></i>Back to the thing</a>
+        </div>
+      </div>
+    </div>
+  </anvil-block>
+</anvil-form>

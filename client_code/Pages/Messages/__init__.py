@@ -9,7 +9,8 @@ from ...Dialogs.PickupPlan import PickupPlan
 
 FILTERS = [("all", "All"), ("buying", "Buying"), ("selling", "Selling")]
 BUYER_QUICK = ["Is it still available?", "Could I pick it up today?", "Where could we meet?", "Thanks!"]
-PLAN_BUTTONS = ("plan_new", "plan_confirm", "plan_onway", "plan_late", "plan_met", "plan_noshow", "plan_change", "plan_cancel")
+PLAN_BUTTONS = ("plan_new", "plan_confirm", "plan_onway", "plan_late", "plan_met", "plan_noshow", "plan_change", "plan_friend", "plan_cancel")
+OFFER_BUTTONS = {"accept": "o_accept", "confirm": "o_confirm", "decline": "o_decline", "sold": "o_sold", "withdraw": "o_withdraw", "cancel": "o_cancel"}
 SOON_MS = 3 * 3600 * 1000  # "On my way" / "Running late" show from 3 hours before the pickup
 SELLER_QUICK = ["Yes, it's still available!", "When would suit you?", "Sorry, it's reserved.", "Thanks!"]
 
@@ -20,7 +21,8 @@ class Messages(MessagesTemplate):
     4 seconds, quietly (poll_chat); leave() stops it. Quick replies for the common questions; Enter sends on desktop.
     The pickup plan card above the thread (2026-11-20): plan a time + public place (Dialogs/PickupPlan, with safe spots
     nearby), confirm, On my way / Running late / Can't make it, then "We met" / "They didn't show" (the pickup record).
-    Server: list_chats, get_chat, send_message, poll_chat, propose_pickup, answer_pickup, mark_pickup."""
+    Above it, when there is one: an offer for one or several things (accept, decline, sold) and the seller's free times.
+    Server: answer_offer, book_slot, friend_link, list_chats, get_chat, send_message, poll_chat, propose_pickup, answer_pickup, mark_pickup."""
 
     def __init__(self, args=(), **properties):
         super().__init__(**properties)
@@ -30,6 +32,9 @@ class Messages(MessagesTemplate):
         self.chat: dict = {}
         self.msgs: list = []
         self.plan = None
+        self.offer: dict = {}
+        self.times: list = []
+        self.slots.add_event_handler("x-slot", self._slot)
         self.timer = None
         self.alive = True
         self.quick.add_event_handler("x-quick", self._quick)
@@ -57,6 +62,8 @@ class Messages(MessagesTemplate):
             if r.get("ok"):
                 self.chat, self.msgs = r["chat"], list(r["messages"])
                 self.plan = r.get("plan")
+                self.offer, self.times = r.get("offer") or {}, r.get("slots") or []
+                self.dom_nodes["signals"].textContent = " · " + btm.signals(r.get("signals"))
                 for c in self.all_chats:
                     if c["key"] == self.key:
                         c["unread"] = 0
@@ -117,6 +124,7 @@ class Messages(MessagesTemplate):
             btm.tag(self.tag, c, "inline")
         self.quick.items = [{"text": t} for t in (BUYER_QUICK if c.get("role") == "buying" else SELLER_QUICK)]
         self.message_box.placeholder = "Message %s…" % btm.first_name(c.get("other"))
+        self._offer_draw()
         self._plan_draw()
         self._bubbles()
         if btm.media("(pointer: fine)"):
@@ -162,10 +170,130 @@ class Messages(MessagesTemplate):
             return
         if self.alive and isinstance(r, dict) and r.get("ok"):
             self._append(list(r["messages"]))
-            plan = r.get("plan")
-            if plan != self.plan:
-                self.plan = plan
+            self._news(r)
+
+    def _news(self, r):
+        """Whatever a server reply says about the cards above the chat; redraws only what changed."""
+        changed = False
+        if "status" in r and r["status"] != self.chat.get("status"):
+            self.chat["status"], changed = r["status"], True
+            self._bubbles()
+        if "offer" in r and (r["offer"] or {}) != self.offer:
+            self.offer, changed = r["offer"] or {}, True
+        if "slots" in r and r["slots"] != self.times:
+            self.times, changed = r["slots"], True
+        if "plan" in r and r["plan"] != self.plan:
+            self.plan, changed = r["plan"], True
+        if changed:
+            self._offer_draw()
+            self._plan_draw()
+
+    # ---- the offer card: one amount for one or more things
+    def _offer_draw(self):
+        o, other = self.offer, btm.first_name(self.chat.get("other")) or "They"
+        self.offer_box.visible = bool(o)
+        if not o:
+            return
+        st, mine = o["status"], o["mine"]
+        things = [i for i in o["items"] if not (i["gone"] and st in ("open", "changed"))] or o["items"]
+        lot = state.plural(len(things), "thing")
+        self.dom_nodes["offer_title"].textContent = "%s for %s" % (btm.money(o["amount"]) if o["amount"] else "Free", lot if len(things) > 1 else "\u201c%s\u201d" % things[0]["title"])
+        ul = self.dom_nodes["offer_things"]
+        ul.replaceChildren()
+        ul.hidden = len(o["items"]) < 2
+        for i in o["items"]:
+            li = window.document.createElement("li")
+            a = window.document.createElement("a")
+            a.textContent = i["title"]
+            a.setAttribute("href", router.href("item", i["key"]))
+            li.appendChild(a)
+            note = window.document.createElement("span")
+            note.textContent = "gone" if i["gone"] and st != "done" else btm.price(i) if i.get("price_mode") else ""
+            li.appendChild(note)
+            li.classList.toggle("gone", bool(i["gone"]) and st != "done")
+            ul.appendChild(li)
+        badge, tone, hint, show = {
+            "open": ("Waiting", "badge-warn", "Waiting for %s." % other if mine else "", ["withdraw"] if mine else ["accept", "decline"]),
+            "accepted": ("Agreed", "badge-good", "Kept for %s%s. This amount stays, whatever happens to the price." % ("you" if mine else other, " until " + btm.when(o["until"]) if o.get("until") else ""),
+                         ["cancel"] if mine else ["sold", "cancel"]),
+            "changed": ("Changed", "badge-warn", "Something was sold meanwhile, so the amount went down with it. " + ("Still want the rest?" if mine else "Waiting for %s to say yes to the rest." % other),
+                        ["confirm", "withdraw"] if mine else ["decline"]),
+            "done": ("Sold", "badge-good", "", []), "declined": ("Declined", "", "You can send another one from their page." if mine else "", []),
+            "ended": ("Ended", "", "The deal was called off or the time ran out.", []), "gone": ("All sold", "", "Everything in it went to somebody else.", []),
+        }.get(st, ("", "", "", []))
+        if st == "open" and not mine:
+            hint = "All of it or nothing: %s asked together." % btm.money(o["total"]) if o["total"] and len(things) > 1 else "You ask %s." % btm.money(o["total"]) if o["total"] else ""
+            if o.get("below"):
+                hint += " This is under the lowest price you set (%s). Only you see that." % btm.money(o["below"])
+        self.offer_badge.text, self.offer_badge.role = badge, ["badge"] + ([tone] if tone else [])
+        self.dom_nodes["offer_hint"].textContent = hint
+        for action, name in OFFER_BUTTONS.items():
+            getattr(self, name).visible = action in show
+        self.offer_acts.visible = bool(show)
+
+    def _offer_do(self, action):
+        if not self._adult():
+            return
+        if action == "cancel" and not confirm("The things go back on sale.", title="Call off this deal?", buttons=[("Keep it", False), ("Call it off", True)], role="app-dialog"):
+            return
+        r = state.call("answer_offer", self.offer["key"], action)
+        if r is None:
+            self._poll()
+            return
+        if r.get("message"):
+            self._append([r["message"]])
+        self._news(r)
+        if action == "sold":
+            btm.confetti()
+
+    @handle("o_accept", "click")
+    def o_accept_click(self, **event_args):
+        self._offer_do("accept")
+
+    @handle("o_confirm", "click")
+    def o_confirm_click(self, **event_args):
+        self._offer_do("confirm")
+
+    @handle("o_decline", "click")
+    def o_decline_click(self, **event_args):
+        self._offer_do("decline")
+
+    @handle("o_sold", "click")
+    def o_sold_click(self, **event_args):
+        self._offer_do("sold")
+
+    @handle("o_withdraw", "click")
+    def o_withdraw_click(self, **event_args):
+        self._offer_do("withdraw")
+
+    @handle("o_cancel", "click")
+    def o_cancel_click(self, **event_args):
+        self._offer_do("cancel")
+
+    # ---- the seller's times, and a link for a friend
+    def _slot(self, slot, label, **event_args):
+        if not self._adult():
+            return
+        if state.call("book_slot", self.chat["listing"], slot, label) is not None:
+            state.toast("Booked: %s." % label, "ok")
+        self._poll()
+
+    @handle("plan_friend", "click")
+    def plan_friend_click(self, **event_args):
+        p = self.plan or {}
+        if p.get("friend") and confirm("The link you shared stops working at once.", title="Your friend has the link",
+                                       buttons=[("Switch it off", True), ("Share it again", False)], role="app-dialog"):
+            if state.call("friend_link", self.key, False) is not None:
+                p["friend"] = None
                 self._plan_draw()
+                state.toast("Switched off.", "ok")
+            return
+        r = state.call("friend_link", self.key, True)
+        if r is not None:
+            p["friend"] = r["token"]
+            self._plan_draw()
+            btm.share_link("Where I'm meeting somebody", "The time and the place. It shows nothing else, and nobody watches or gets an alert: text me after.",
+                           btm.origin() + "/#meet/" + r["token"])
 
     # ---- the pickup plan card
     def _day_text(self, d):
@@ -230,6 +358,15 @@ class Messages(MessagesTemplate):
         self.plan_badge.role = ["badge", tone] if tone else ["badge"]
         self.plan_hint.text = hint
         self.plan_hint.visible = bool(hint)
+        ahead = p is not None and window.Date(p["at"]).getTime() > window.Date.now() - 3 * 3600 * 1000
+        show["plan_friend"] = status == "confirmed" and ahead and not (p or {}).get("my_mark")
+        self.plan_friend.text = "Friend has the link" if (p or {}).get("friend") else "Tell a friend"
+        free = self.times if live and (p is None or (p or {}).get("my_mark")) else []
+        self.slots.items, self.slots_box.visible = free[:12], bool(free)
+        self.dom_nodes["slots_title"].textContent = "%s can meet at these times. Tap one:" % other
+        if free:
+            self.plan_when.text, self.plan_new.text = "Pick a time", "Suggest another time"
+            self.plan_place.text = "One tap and it's kept for you until then."
         for name, on in show.items():
             getattr(self, name).visible = on
         self.plan_acts.visible = any(show.values())
@@ -300,7 +437,9 @@ class Messages(MessagesTemplate):
         if c.get("role") == "selling" and c.get("listing") and c.get("status") in ("active", "reserved"):
             if confirm("Nice! Mark \u201c%s\u201d as sold?" % (c.get("title") or "the item"),
                        buttons=[("Not yet", False), ("Mark sold", True)]):
-                if state.call("set_listing_status", c["listing"], "sold") is not None:
+                if self.offer.get("status") == "accepted":
+                    self._offer_do("sold")   # every thing in the deal
+                elif state.call("set_listing_status", c["listing"], "sold") is not None:
                     c["status"] = "sold"
                     btm.tag(self.tag, c, "inline")
                     self._plan_draw()

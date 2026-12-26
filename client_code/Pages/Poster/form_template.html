@@ -1,0 +1,26 @@
+<anvil-form layout="Better_Than_Marketplace.Layouts.Shell">
+  <anvil-block slot="content">
+    <div class="ui-wrap bm-poster">
+      <div class="bm-noprint">
+        <a class="ui-btn ghost sm" href="#move"><i class="ic ic-back"></i>Your moving sale</a>
+        <h1 anvil:dom-node="title">Print it</h1>
+        <div class="ui-empty" anvil:name="missing"><p>Start your moving sale first, then you can print a poster for it.</p><a class="ui-btn primary" href="#move">Start a moving sale</a></div>
+        <div class="bm-printbar" anvil:name="bar">
+          <div class="ui-seg" role="group" aria-label="What to print">
+            <button type="button" data-kind="poster" anvil:name="k_poster" anvil:on-dom:click="self.kind_click">Poster</button>
+            <button type="button" data-kind="tags" anvil:name="k_tags" anvil:on-dom:click="self.kind_click">Price tags</button>
+            <button type="button" data-kind="day" anvil:name="k_day" anvil:on-dom:click="self.kind_click">Pick-up list</button>
+          </div>
+          <div class="ui-seg" role="group" aria-label="Design" anvil:name="looks">
+            <button type="button" data-look="plain" anvil:name="l_plain" anvil:on-dom:click="self.look_click">Plain</button>
+            <button type="button" data-look="photos" anvil:name="l_photos" anvil:on-dom:click="self.look_click">Photos</button>
+            <button type="button" data-look="tear" anvil:name="l_tear" anvil:on-dom:click="self.look_click">Tear-off</button>
+          </div>
+          <anvil-component type="Button" name="print_button" prop:text="Print" prop:role='["btn", "btn-primary"]'></anvil-component>
+        </div>
+        <p class="ui-hint" anvil:dom-node="hint"></p>
+      </div>
+      <div class="bm-paper" anvil:dom-node="paper"></div>
+    </div>
+  </anvil-block>
+</anvil-form>

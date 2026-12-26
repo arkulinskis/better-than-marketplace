@@ -1,0 +1,6 @@
+<div class="ui dlg-host bm-dlg">
+  <anvil-component type="Label" name="title" prop:role='["dlg-title"]'></anvil-component>
+  <anvil-component type="Label" name="text" prop:role='["fine-print", "dlg-text"]'></anvil-component>
+  <anvil-component type="RepeatingPanel" name="rows" prop:item_template="Better_Than_Marketplace.Items.MiniRow" prop:role='["bm-minis"]'></anvil-component>
+  <p anvil:name="none">You have nothing for sale yet. <a href="#sell" anvil:on-dom:click="self.sell_click">Snap it</a> first, then answer.</p>
+</div>

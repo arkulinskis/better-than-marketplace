@@ -42,6 +42,11 @@ LAST = [
 ]
 
 
+def near(lat, lng):
+    """Is this point around Montréal? (A flat map is good enough at this distance.)"""
+    return (((lat - MONTREAL[0]) * 111.2) ** 2 + ((lng - MONTREAL[1]) * 78.0) ** 2) ** 0.5 <= NEAR_KM
+
+
 def match(title, place):
     words = (title or "").lower()
     return any(w in words for w in place["takes"]) and not any(w in words for w in place["refuses"])

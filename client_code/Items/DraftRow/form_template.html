@@ -1,0 +1,18 @@
+<div class="bm-draft">
+  <button type="button" class="bm-draft-pic" anvil:on-dom:click="self.show_click" anvil:name="pic"><img alt="" anvil:dom-node="img"></button>
+  <div class="bm-draft-main">
+    <div class="bm-draft-fields">
+      <anvil-component type="TextBox" name="name_box" prop:placeholder="What is it?"></anvil-component>
+      <span class="sl-money"><span aria-hidden="true">$</span><anvil-component type="TextBox" name="price_box" prop:type="number" prop:placeholder="offer"></anvil-component></span>
+    </div>
+    <p class="bm-draft-hint" anvil:name="hint_box"><span anvil:dom-node="hint"></span>
+      <anvil-component type="Button" name="use_button" prop:role='["sl-textlink"]'></anvil-component></p>
+    <p class="bm-draft-warn" anvil:name="warn_box"><i class="ic ic-shield" aria-hidden="true"></i><span anvil:dom-node="warn"></span>
+      <anvil-component type="Button" name="cover_button" prop:role='["sl-textlink"]'></anvil-component></p>
+    <div class="bm-draft-acts">
+      <button type="button" class="bm-yes" anvil:name="yes" anvil:on-dom:click="self.yes_click" aria-pressed="false"><i class="ic ic-check"></i><span anvil:dom-node="yes_text">Yes, sell it</span></button>
+      <anvil-component type="Button" name="crop_button" prop:text="Crop" prop:role='["btn", "btn-sm", "btn-ghost"]'></anvil-component>
+      <anvil-component type="Button" name="no_button" prop:text="Not this" prop:role='["btn", "btn-sm", "btn-ghost"]'></anvil-component>
+    </div>
+  </div>
+</div>

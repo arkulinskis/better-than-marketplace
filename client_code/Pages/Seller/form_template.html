@@ -10,7 +10,7 @@
         </div>
       </div>
       <div anvil:name="found">
-        <div class="ui-card sp-head">
+        <div class="sp-head bm-sphead">
           <anvil-component type="Label" name="initials" prop:role='["avatar-xl"]'></anvil-component>
           <div class="sp-who">
             <anvil-component type="Label" name="name" prop:role='["sp-name"]'></anvil-component>
@@ -30,7 +30,8 @@
         </div>
         <section class="bt-section">
           <anvil-component type="Label" name="selling_title" prop:role='["sec-title"]'></anvil-component>
-          <anvil-component type="RepeatingPanel" name="items" prop:item_template="Better_Than_Marketplace.Items.Card" prop:role='["bt-grid"]'></anvil-component>
+          <p class="bm-tip" anvil:name="tip">Take several things and send one offer for the lot.</p>
+          <anvil-component type="Better_Than_Marketplace.Components.Bundle" name="bundle"></anvil-component>
           <div class="ui-empty" anvil:name="items_empty">
             <anvil-component type="Better_Than_Marketplace.Components.EmptyArt" name="items_art"></anvil-component>
             <h3>Nothing for sale right now</h3>

@@ -1,0 +1,48 @@
+<anvil-form layout="Better_Than_Marketplace.Layouts.Shell">
+  <anvil-block slot="content">
+    <div class="ui-wrap bm-sweep">
+      <div class="bm-lead">
+        <h1>Film the room. Say yes to what goes.</h1>
+        <p class="muted" anvil:dom-node="lead">Walk around slowly for half a minute, or pick a few photos. Every thing we spot becomes a draft: you check the name, set a price and say yes.</p>
+      </div>
+      <div class="bm-need" anvil:name="need"><p>First set where you sell from, and confirm you're 18 or older.</p><a class="ui-btn primary" href="#sell">Do that now</a></div>
+      <div class="bm-start" anvil:name="start">
+        <div class="bm-start-acts">
+          <button type="button" class="ui-btn primary lg" anvil:on-dom:click="self.film_click"><i class="ic ic-camera"></i>Film a room</button>
+          <button type="button" class="ui-btn lg" anvil:on-dom:click="self.photos_click"><i class="ic ic-image"></i>Pick photos or a film</button>
+        </div>
+        <ul class="bm-promise">
+          <li><i class="ic ic-lock"></i><span><b>The film stays on your phone.</b> Only the cropped pictures of things you say yes to are sent.</span></li>
+          <li><i class="ic ic-shield"></i><span>People, pictures on the wall, papers and screens in the way are covered. Check each picture all the same.</span></li>
+          <li><i class="ic ic-sparkle"></i><span>It misses things and gets names wrong. Tap anything in the picture to add it yourself.</span></li>
+        </ul>
+        <p class="ui-hint" anvil:dom-node="quota"></p>
+      </div>
+      <div class="bm-work" anvil:name="work" role="status"><p anvil:dom-node="work_text"></p><div class="bm-bar"><i anvil:dom-node="bar"></i></div></div>
+      <div class="bm-review" anvil:name="review">
+        <div class="bm-room">
+          <div anvil:dom-node="view"></div>
+          <div class="ui-row bm-room-acts">
+            <anvil-component type="Button" name="add_button" prop:text="Add a thing yourself" prop:role='["btn", "btn-sm", "ic-plus"]'></anvil-component>
+            <button type="button" class="ui-btn sm ghost" anvil:on-dom:click="self.film_click"><i class="ic ic-camera"></i>Another room</button>
+          </div>
+        </div>
+        <div class="bm-drafts">
+          <p class="bm-found" anvil:dom-node="found" role="status"></p>
+          <anvil-component type="RepeatingPanel" name="rows" prop:item_template="Better_Than_Marketplace.Items.DraftRow" prop:role='["bm-draftlist"]'></anvil-component>
+          <div class="bm-post">
+            <anvil-component type="CheckBox" name="sale_box" prop:text="Put them in my moving sale" prop:checked="true" prop:role='["bm-check"]'></anvil-component>
+            <anvil-component type="Button" name="post_button" prop:text="Nothing picked yet" prop:role='["btn", "btn-primary", "btn-lg", "btn-block"]'></anvil-component>
+          </div>
+        </div>
+      </div>
+      <div class="bm-after" anvil:name="after">
+        <h2 anvil:dom-node="after_title"></h2>
+        <p anvil:dom-node="after_text"></p>
+        <div class="ui-row"><a class="ui-btn primary lg" href="#move">Your moving sale</a><button type="button" class="ui-btn lg" anvil:on-dom:click="self.again_click"><i class="ic ic-camera"></i>Next room</button></div>
+      </div>
+      <input type="file" accept="video/*" capture="environment" hidden tabindex="-1" aria-hidden="true" anvil:dom-node="film_input">
+      <input type="file" accept="image/*,video/*" multiple hidden tabindex="-1" aria-hidden="true" anvil:dom-node="photo_input">
+    </div>
+  </anvil-block>
+</anvil-form>

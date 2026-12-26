@@ -6,5 +6,12 @@
   </div>
   <anvil-component type="Label" name="details" prop:role='["ad-details"]' bind:text="self.item['details']"></anvil-component>
   <anvil-component type="LinearPanel" name="listing_slot"></anvil-component>
+  <div class="ad-want" anvil:name="want_box">
+    <p><span class="ui-badge">Wanted note</span> <b anvil:dom-node="want_title"></b> <span class="muted" anvil:dom-node="want_note"></span></p>
+    <div class="ui-row" anvil:name="want_acts">
+      <anvil-component type="Button" name="fine_button" prop:text="It's fine" prop:role='["btn", "btn-sm"]'></anvil-component>
+      <anvil-component type="Button" name="hide_button" prop:text="Hide it" prop:role='["btn", "btn-sm", "btn-danger"]'></anvil-component>
+    </div>
+  </div>
   <p class="muted" anvil:name="gone">The item was deleted.</p>
 </div>

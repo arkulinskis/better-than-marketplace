@@ -23,6 +23,14 @@ PAGES = {
     "mine": ("user", "My stuff"),
     "profile": ("user", "Your profile"),
     "admin": ("admin", "Admin"),
+    "sweep": ("user", "Room sweep"),
+    "move": ("user", "Your moving sale"),
+    "sale": (None, "Moving sale"),
+    "poster": ("user", "Print"),
+    "wanted": (None, "Wanted nearby"),
+    "fit": (None, "Will it fit?"),
+    "giveaway": ("user", "Give it away"),
+    "meet": (None, "A meeting"),
 }
 NAV = [("browse", "Browse", "search"), ("sell", "Sell", "camera"), ("messages", "Chats", "chat"), ("mine", "My stuff", "grid")]
 APP_NAME = "Better Than Marketplace"
@@ -58,6 +66,30 @@ def _form(name):
     if name == "profile":
         from .Pages.Profile import Profile
         return Profile
+    if name == "sweep":
+        from .Pages.Sweep import Sweep
+        return Sweep
+    if name == "move":
+        from .Pages.Move import Move
+        return Move
+    if name == "sale":
+        from .Pages.Sale import Sale
+        return Sale
+    if name == "poster":
+        from .Pages.Poster import Poster
+        return Poster
+    if name == "wanted":
+        from .Pages.Wanted import Wanted
+        return Wanted
+    if name == "fit":
+        from .Pages.Fit import Fit
+        return Fit
+    if name == "giveaway":
+        from .Pages.GiveAway import GiveAway
+        return GiveAway
+    if name == "meet":
+        from .Pages.Meet import Meet
+        return Meet
     from .Pages.Admin import Admin
     return Admin
 

@@ -1,0 +1,19 @@
+<anvil-form layout="Better_Than_Marketplace.Layouts.Shell">
+  <anvil-block slot="content">
+    <div class="ui-wrap bm-wanted">
+      <div class="bm-lead"><h1>Looking for something?</h1><p class="muted">Pin a note. Neighbours see it when they put up something like it. Got what somebody wants? Tell them.</p></div>
+      <form class="bm-form bm-wantform" anvil:name="form" anvil:on-dom:submit="self.form_submit">
+        <label class="ui-field"><span>I'm looking for</span><anvil-component type="TextBox" name="title_box" prop:placeholder="e.g. Small desk"></anvil-component></label>
+        <label class="ui-field"><span>Up to <em>(optional)</em></span><span class="sl-money"><span aria-hidden="true">$</span><anvil-component type="TextBox" name="max_box" prop:type="number"></anvil-component></span></label>
+        <label class="ui-field bm-wide"><span>Details <em>(optional)</em></span><anvil-component type="TextBox" name="note_box" prop:placeholder="e.g. Not wider than 110 cm. I can come any evening."></anvil-component></label>
+        <div class="ui-row bm-wide"><anvil-component type="Button" name="post_button" prop:text="Pin the note" prop:role='["btn", "btn-primary"]'></anvil-component><span class="ui-hint">Stays up for 30 days. Your first name and area are on it.</span></div>
+      </form>
+      <section class="bm-sec" anvil:name="mine_box"><h2>Your notes</h2><anvil-component type="RepeatingPanel" name="mine" prop:item_template="Better_Than_Marketplace.Items.WantRow" prop:role='["bm-board"]'></anvil-component></section>
+      <section class="bm-sec">
+        <h2 anvil:dom-node="near_title">Wanted nearby</h2>
+        <anvil-component type="RepeatingPanel" name="rows" prop:item_template="Better_Than_Marketplace.Items.WantRow" prop:role='["bm-board"]'></anvil-component>
+        <p class="bm-nothing" anvil:name="nothing">No notes yet. Yours can be the first.</p>
+      </section>
+    </div>
+  </anvil-block>
+</anvil-form>

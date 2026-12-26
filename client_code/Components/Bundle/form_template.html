@@ -1,0 +1,8 @@
+<div class="bm-bundle">
+  <anvil-component type="RepeatingPanel" name="cards" prop:item_template="Better_Than_Marketplace.Items.PickCard" prop:role='["bt-grid", "bm-street"]'></anvil-component>
+  <div class="bm-pile" anvil:name="pile" role="region" aria-label="Your offer">
+    <p class="bm-pile-text"><b anvil:dom-node="count"></b> <span anvil:dom-node="names"></span></p>
+    <label class="bm-pile-offer"><span>For all of it</span><span class="sl-money"><span aria-hidden="true">$</span><anvil-component type="TextBox" name="amount_box" prop:type="number"></anvil-component></span></label>
+    <anvil-component type="Button" name="send_button" prop:text="Send offer" prop:role='["btn", "btn-primary"]'></anvil-component>
+  </div>
+</div>

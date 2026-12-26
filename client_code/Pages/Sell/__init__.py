@@ -6,7 +6,7 @@ import anvil.server
 from anvil.js import window
 
 from ._anvil_designer import SellTemplate
-from ... import btm, router, state
+from ... import btm, fit, router, state
 from ...Items.Card import Card
 
 MAX = 8
@@ -33,6 +33,12 @@ class Sell(SellTemplate):
         self.hint_for = ""
         self.hint_timer = None
         self.hint_price = None
+        self.wants: list = []
+        self.new_key = ""
+        self.unit = state.store_get("sizeUnit", "cm") or "cm"
+        for box in (self.w_box, self.h_box, self.d_box):
+            state.set_control_attr(box, "inputmode", "decimal")
+            state.set_control_attr(box, "min", "1")
         self.tray.add_event_handler("x-cover", self._cover)
         self.tray.add_event_handler("x-remove", self._remove)
         self.tray.add_event_handler("x-retry", self._retry)
@@ -79,6 +85,7 @@ class Sell(SellTemplate):
         self.title_box.text = it["title"]
         self.price_box.text = ("%g" % it["price"]) if it.get("price") is not None else ""
         self.note_box.text = it.get("note") or ""
+        self._size_fill(it.get("size"))
         self.tiles = []
         for k in it.get("photo_keys") or []:
             self.seq += 1
@@ -125,11 +132,13 @@ class Sell(SellTemplate):
         self.cancel_box.visible = editing
         if editing:
             state.set_attr(self.cancel_link, "href", router.href("item", self.edit_key))
-        if self.note_box.text:
+        self._unit_draw()
+        if self.note_box.text or self.w_box.text:
             self.dom_nodes["more"].setAttribute("open", "")
         else:
             self.dom_nodes["more"].removeAttribute("open")
         self._mode_draw()
+        self._want_show()
         self._tray()
 
     def _tray(self):
@@ -148,6 +157,32 @@ class Sell(SellTemplate):
             el.classes["on"] = self.mode == name
         self.money_box.visible = self.quick_box.visible = self.mode == "price"
         self.hint_box.visible = self.mode == "price" and bool(self.hint_text.text)
+
+    # ---- sizes (optional): kept as centimetres, typed in the unit you like
+    def _unit_draw(self):
+        self.u_cm.classes["on"], self.u_in.classes["on"] = self.unit != "in", self.unit == "in"
+
+    def _size_fill(self, size):
+        for box, k in ((self.w_box, "w"), (self.h_box, "h"), (self.d_box, "d")):
+            box.text = "%g" % fit.from_cm(size[k], self.unit) if size else ""
+
+    def _size(self):
+        """{w, h, d} in cm, None when nothing was typed, False when it isn't complete."""
+        texts = [self.w_box.text, self.h_box.text, self.d_box.text]
+        if all(t in (None, "") for t in texts):
+            return None
+        try:
+            return {k: fit.to_cm(float(t), self.unit) for k, t in zip(("w", "h", "d"), texts)}
+        except (TypeError, ValueError):
+            return False
+
+    def unit_click(self, event):
+        size = self._size()
+        self.unit = str(event.currentTarget.getAttribute("data-unit"))
+        state.store_set("sizeUnit", self.unit)
+        if size:
+            self._size_fill(size)
+        self._unit_draw()
 
     # ---- price helper: what similar things went for nearby
     @handle("title_box", "change")
@@ -176,6 +211,8 @@ class Sell(SellTemplate):
             return
         if not r.get("ok"):
             return
+        self.wants = r.get("wants") or []
+        self._want_show()
         if not r.get("found"):
             self._hint_show("Nothing like it near you yet. Tip: about half of what you paid usually sells fast.", None)
             return
@@ -186,6 +223,15 @@ class Sell(SellTemplate):
                 span = btm.money(x["low"]) if x["low"] == x["high"] else "%s-%s" % (btm.money(x["low"]), btm.money(x["high"]))
                 parts.append("%d %s %s" % (x["n"], word, span))
         self._hint_show("Similar near you: " + " · ".join(parts) + ".", r.get("suggest"))
+
+    def _want_show(self):
+        """A neighbour is looking for this: a quiet line, nothing to do now (you can tell them after posting)."""
+        self.want_box.visible = bool(self.wants)
+        if self.wants:
+            w = self.wants[0]
+            where = ", %s away" % btm.dist(w["dist"]) if w.get("dist") is not None else ""
+            most = " (up to %s)" % btm.money(w["max_price"]) if w.get("max_price") else ""
+            self.dom_nodes["want_text"].textContent = "%s%s is looking for \u201c%s\u201d%s." % (w["name"], where, w["title"], most)
 
     def _hint_show(self, text, price):
         self.hint_text.text = text
@@ -316,15 +362,20 @@ class Sell(SellTemplate):
         if any(t["state"] == "up" for t in self.tiles):
             self._err("Hang on: the photos are still uploading.")
             return
+        size = self._size()
+        if size is False:
+            self._err("Sizes need all three numbers, or none.")
+            state.focus(self.w_box)
+            return
         keys = [t["key"] for t in self.tiles]
         price = float(price_text) if self.mode == "price" else None
         note = self.note_box.text or ""
         self.post_button.enabled = False
         try:
             if self.edit_key:
-                r = anvil.server.call("update_listing", self.edit_key, title, self.mode, price, note, keys)
+                r = anvil.server.call("update_listing", self.edit_key, title, self.mode, price, note, keys, {"size": size})
             else:
-                r = anvil.server.call("create_listing", title, self.mode, price, note, keys)
+                r = anvil.server.call("create_listing", title, self.mode, price, note, keys, {"size": size})
         finally:
             self.post_button.enabled = True
         if not r.get("ok"):
@@ -349,14 +400,29 @@ class Sell(SellTemplate):
         self.done_slot.add_component(Card(item=it))
         state.set_attr(self.see_link, "href", router.href("item", key))
         btm.confetti()
+        self.new_key = key
+        self.tell_box.visible = bool(self.wants) and not self.edit_key
+        if self.wants:
+            w = self.wants[0]
+            self.dom_nodes["tell_text"].textContent = "%s is looking for \u201c%s\u201d." % (w["name"], w["title"])
+            self.tell_button.text = "Tell %s you have one" % w["name"]
         self.tiles = []
         self.mode = "offer" if self.mode == "offer" else "price"
         self.title_box.text, self.price_box.text, self.note_box.text = "", "", ""
+        self._size_fill(None)
         self.hint_for = ""
         self._hint_show("", None)
 
+    @handle("tell_button", "click")
+    def tell_button_click(self, **event_args):
+        r = state.call("answer_want", self.wants[0]["key"], self.new_key)
+        if r is not None:
+            router.go("messages", r["chat"])
+
     @handle("next_button", "click")
     def next_button_click(self, **event_args):
+        self.wants = []
+        self._want_show()
         self._draw_form()
         if btm.media("(pointer: coarse)"):
             self.dom_nodes["cam_input"].click()

@@ -5,11 +5,12 @@ from ... import state
 
 
 class Report(ReportTemplate):
-    """Report a listing to the moderators (server: report_listing). Closes with True when sent."""
+    """Report a listing (or a wanted note: fn="report_want") to the moderators. Closes with True when sent."""
 
-    def __init__(self, key, **properties):
+    def __init__(self, key, fn="report_listing", title="Report this item", **properties):
         super().__init__(**properties)
-        self._key = key
+        self._key, self._fn = key, fn
+        self.title.text = title
         state.heading(self.title, 2)
         state.set_control_attr(self.details_box, "maxlength", "600")
 
@@ -25,7 +26,7 @@ class Report(ReportTemplate):
                 reason = rb.value
         self.send_button.enabled = False
         try:
-            r = state.call("report_listing", self._key, reason, self.details_box.text or "")
+            r = state.call(self._fn, self._key, reason, self.details_box.text or "")
         finally:
             self.send_button.enabled = True
         if r is not None:

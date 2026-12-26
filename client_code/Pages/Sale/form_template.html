@@ -1,0 +1,29 @@
+<anvil-form layout="Better_Than_Marketplace.Layouts.Shell">
+  <anvil-block slot="content">
+    <div class="ui-wrap">
+      <div class="ui-narrow" anvil:name="missing">
+        <div class="ui-empty">
+          <anvil-component type="Better_Than_Marketplace.Components.EmptyArt" name="missing_art"></anvil-component>
+          <h1>This moving sale is over</h1>
+          <p>The link may be old, or they closed the page.</p>
+          <a class="ui-btn primary" href="#browse">Browse what's near you</a>
+        </div>
+      </div>
+      <div class="bm-sale" anvil:name="found">
+        <header class="bm-salehead">
+          <h1 anvil:dom-node="title"></h1>
+          <p class="bm-by" anvil:name="by_box"><b anvil:dom-node="by"></b><span anvil:dom-node="left"></span></p>
+          <p class="bm-salefacts"><a href="#seller" anvil:name="seller_link"></a><span anvil:dom-node="facts"></span></p>
+          <p class="bm-salenote" anvil:name="note_box"><span anvil:dom-node="note"></span></p>
+          <div class="ui-row">
+            <anvil-component type="Button" name="share_button" prop:text="Share" prop:role='["btn", "ic-external"]'></anvil-component>
+            <a class="ui-btn primary" href="#move" anvil:name="mine_link">Manage your sale</a>
+          </div>
+        </header>
+        <p class="bm-tip" anvil:dom-node="tip"></p>
+        <anvil-component type="Better_Than_Marketplace.Components.Bundle" name="bundle"></anvil-component>
+        <div class="ui-empty" anvil:name="none"><h2>Everything is gone</h2><p>That was quick. Have a look at what others sell nearby.</p><a class="ui-btn primary" href="#browse">Browse</a></div>
+      </div>
+    </div>
+  </anvil-block>
+</anvil-form>

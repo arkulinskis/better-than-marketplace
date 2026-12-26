@@ -1,0 +1,20 @@
+<div class="ui dlg-host bm-dlg">
+  <anvil-component type="Label" name="title" prop:role='["dlg-title"]' prop:text="Let the price come down"></anvil-component>
+  <anvil-component type="Label" name="text" prop:role='["fine-print", "dlg-text"]'></anvil-component>
+  <div class="ui-stack">
+    <div class="bm-two">
+      <label class="ui-field"><span>Lowest price</span>
+        <span class="sl-money"><span aria-hidden="true">$</span><anvil-component type="TextBox" name="floor_box" prop:type="number"></anvil-component></span>
+      </label>
+      <label class="ui-field"><span>Last day</span><input type="date" anvil:dom-node="last_day"></label>
+    </div>
+    <anvil-component type="CheckBox" name="free_box" prop:text="Free after the last day, so it's gone" prop:role='["bm-check"]'></anvil-component>
+    <div class="bm-steps" anvil:dom-node="steps" aria-live="polite"></div>
+    <p class="ui-hint">It steps down at midnight, your time. Buyers see today's price and what it was, never your lowest price or the dates.</p>
+    <anvil-component type="Label" name="error" prop:role='["msg-error"]' prop:visible="false"></anvil-component>
+    <div class="ui-row end dlg-acts">
+      <anvil-component type="Button" name="stop_button" prop:text="Stop, keep today's price" prop:role='["btn", "btn-ghost"]'></anvil-component>
+      <anvil-component type="Button" name="save_button" prop:text="Start" prop:role='["btn", "btn-primary"]'></anvil-component>
+    </div>
+  </div>
+</div>

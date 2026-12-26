@@ -4,7 +4,7 @@ import anvil.server
 from anvil.js import window
 
 from ._anvil_designer import ItemTemplate
-from ... import btm, router, state
+from ... import btm, fit, router, state
 
 
 class Item(ItemTemplate):
@@ -22,6 +22,7 @@ class Item(ItemTemplate):
         state.heading(self.title, 1)
         self.quick.add_event_handler("x-quick", self._quick)
         self.thumbs.add_event_handler("x-thumb", self._thumb)
+        self.slots.add_event_handler("x-slot", self._slot)
         self.dom_nodes["strip"].addEventListener("scroll", self._scrolled)
         state.set_control_attr(self.message_box, "maxlength", "1000")
         state.set_control_attr(self.message_box, "aria-label", "Message")
@@ -61,7 +62,21 @@ class Item(ItemTemplate):
 
         # facts
         btm.tag(self.tag, it, "big")
+        btm.was(self.was, it)
+        self.was_box.visible = bool(it.get("was")) and not sold
         self.reserved.visible = it["status"] == "reserved"
+        self.reserved.text = "Kept for you" if it.get("held_for_me") else "Reserved"
+        sale = it.get("sale")
+        self.sale_box.visible = bool(sale)
+        if sale:
+            state.set_attr(self.sale_link, "href", router.href("sale", sale["key"]))
+            anvil.js.get_dom_node(self.sale_link).textContent = sale["title"]
+            self.dom_nodes["sale_left"].textContent = ", everything goes by " + btm.day(sale["until"])
+        size = it.get("size")
+        self.size_box.visible = bool(size) and not sold
+        if size:
+            self.dom_nodes["size_text"].textContent = fit.text(size, "cm") + " (" + fit.text(size, "in") + ")."
+            state.set_attr(self.fit_link, "href", router.href("fit", it["key"]))
         self.demo.visible = bool(it.get("demo"))
         self.title.text = it["title"]
         self.where.text = (it.get("area") or "") + ((" · %s away" % btm.dist(it["dist"])) if it.get("dist") is not None else "")
@@ -83,6 +98,13 @@ class Item(ItemTemplate):
             for name, el in (("active", self.st_active), ("reserved", self.st_reserved), ("sold", self.st_sold)):
                 el.classes["on"] = it["status"] == name
             state.set_attr(self.edit_link, "href", router.href("sell", it["key"]))
+            self.held_box.visible = bool(it.get("held"))
+            if it.get("held"):
+                self.dom_nodes["held_text"].textContent = "Kept for %s." % (it.get("held_name") or "a buyer")
+                state.set_attr(self.held_link, "href", router.href("messages", it["held"]))
+            self.plan_line.visible = bool(it.get("plan"))
+            self.dom_nodes["plan_text"].textContent = btm.plan_text(it.get("plan"))
+            self.plan_button.visible = bool(it.get("plan")) or (it["status"] == "active" and it.get("price_mode") == "price" and (it.get("price") or 0) > 1)
             self.bump_button.visible = not sold
             self.bump_button.enabled = bool(it.get("can_bump"))
             self.bump_button.tooltip = "" if it.get("can_bump") else "Once a day"
@@ -94,7 +116,11 @@ class Item(ItemTemplate):
         anvil.js.get_dom_node(self.sold_link).textContent = "See what else %s is selling" % first
         self.join_box.visible = not sold and not owner and not me
         self.join_text.text = "Join free to message %s (you need to be 18 or older)." % first
+        if it.get("slots_n"):
+            self.join_text.text += " There %s to choose from." % ("is 1 pick-up time" if it["slots_n"] == 1 else "are %d pick-up times" % it["slots_n"])
         self.ask_box.visible = not sold and not owner and bool(me)
+        times = (it.get("slots") or []) if self.ask_box.visible else []
+        self.slots.items, self.slots_box.visible = times[:12], bool(times)
         if self.ask_box.visible:
             self.ask_title.text = ("Message " if it.get("chat") else "Ask ") + first
             state.heading(self.ask_title, 2)
@@ -113,8 +139,9 @@ class Item(ItemTemplate):
         self.seller_initials.text = state.initials(s["name"])
         self.seller_name.text = s["name"]
         facts = "Member since %s · %d sold · %d for sale" % (btm.long_date(s.get("since")), s["sold"], s["active"])
-        record = btm.pickups(s, short=True)
-        self.seller_facts.text = facts + (" · " + record if record else "")
+        self.seller_facts.text = facts + " · " + btm.signals(s.get("signals"))
+        self.several_box.visible = not owner and s["active"] > 1
+        state.set_attr(self.several_link, "href", router.href("sale", sale["key"]) if sale else router.href("seller", s["key"]))
         self.map_box.visible = bool(it.get("map"))
         if it.get("map"):
             self.area_map.show_area(it["map"]["lat"], it["map"]["lng"], it.get("area") or "")
@@ -214,6 +241,18 @@ class Item(ItemTemplate):
         self.message_box.text = text
         self.message_box.focus()
 
+    def _slot(self, slot, label, **event_args):
+        """One tap: the time is mine, the thing is kept until then, and the chat opens."""
+        me = state.me() or {}
+        if not me.get("adult") and not btm.age_gate():
+            return
+        r = state.call("book_slot", self.key, slot, label)
+        if r is None:
+            self._load()   # somebody was quicker: show what is still free
+            return
+        state.toast("Booked: %s." % label, "ok")
+        router.go("messages", r["chat"])
+
     @handle("send_button", "click")
     def send_button_click(self, **event_args):
         text = (self.message_box.text or "").strip()
@@ -246,6 +285,12 @@ class Item(ItemTemplate):
         else:
             state.toast("Marked as reserved." if status == "reserved" else "Back on sale.", "ok")
         self._load()
+
+    @handle("plan_button", "click")
+    def plan_button_click(self, **event_args):
+        from ...Dialogs.PricePlan import PricePlan
+        if alert(PricePlan(self.it, until=(self.it.get("sale") or {}).get("until")), buttons=[], role="app-dialog", dismissible=True):
+            self._load()
 
     @handle("bump_button", "click")
     def bump_button_click(self, **event_args):

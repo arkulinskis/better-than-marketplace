@@ -1,7 +1,7 @@
 from anvil import *
 
 from ._anvil_designer import ProfileTemplate
-from ... import auth, btm, router, state
+from ... import auth, btm, lifetime, router, state
 
 
 class Profile(ProfileTemplate):
@@ -15,6 +15,7 @@ class Profile(ProfileTemplate):
         state.set_control_attr(self.name_box, "maxlength", "60")
         self._show_me()
         self._show_theme()
+        self.lifetime_link.visible = lifetime.gate_on()
 
     def _show_me(self):
         me = state.me()
@@ -23,6 +24,7 @@ class Profile(ProfileTemplate):
         joined = state.month_year(me.get("joined"))
         self.email_line.text = (me.get("email") or "") + (" · member since " + joined if joined else "")
         self.name_box.text = me.get("name") or ""
+        self.name_hint.visible = me.get("public_name") == "A neighbour"
         self.admin_link.visible = bool(me.get("is_admin"))
         spot = me.get("spot")
         self.spot_text.text = ("Buyers see %s and how far away it is, never your address." % spot["label"]) if spot \
@@ -79,6 +81,9 @@ class Profile(ProfileTemplate):
     def reset_button_click(self, **event_args):
         r = auth.reset(state.me()["email"])
         state.toast(r["message"], "ok")
+
+    def lifetime_click(self, event):
+        lifetime.offer()
 
     def feedback_click(self, event):
         state.feedback()

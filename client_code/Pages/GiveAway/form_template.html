@@ -1,0 +1,23 @@
+<anvil-form layout="Better_Than_Marketplace.Layouts.Shell">
+  <anvil-block slot="content">
+    <div class="ui-wrap bm-give">
+      <div class="bm-lead"><h1>Still there? Give it away.</h1><p class="muted">A neighbour first: free things usually find somebody fastest. What's left can go to a place that takes donations.</p></div>
+      <section class="bm-sec">
+        <h2>1. Free for a neighbour</h2>
+        <anvil-component type="RepeatingPanel" name="rows" prop:item_template="Better_Than_Marketplace.Items.GiveRow" prop:role='["bm-rows"]'></anvil-component>
+        <p class="bm-nothing" anvil:name="nothing">You have nothing left for sale. Nice work.</p>
+        <anvil-component type="Button" name="all_button" prop:text="Make everything free" prop:role='["btn", "btn-accent", "ic-gift"]'></anvil-component>
+      </section>
+      <section class="bm-sec">
+        <h2>2. Places that take donations</h2>
+        <div anvil:name="near_box">
+          <p anvil:dom-node="checked"></p>
+          <anvil-component type="RepeatingPanel" name="places" prop:item_template="Better_Than_Marketplace.Items.DonationRow" prop:role='["bm-rows"]'></anvil-component>
+          <h3>And when nobody can use it</h3>
+          <ul class="bm-last" anvil:dom-node="last"></ul>
+        </div>
+        <p anvil:name="far_box">Our list only covers Montréal and around so far. Elsewhere in Canada, dial 211 or look at <a href="https://211.ca" target="_blank" rel="noopener">211.ca</a> for places near you that take furniture and clothes.</p>
+      </section>
+    </div>
+  </anvil-block>
+</anvil-form>

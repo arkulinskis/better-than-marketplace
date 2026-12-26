@@ -1,0 +1,70 @@
+<anvil-form layout="Better_Than_Marketplace.Layouts.Shell">
+  <anvil-block slot="content">
+    <div class="ui-wrap bm-move">
+      <div class="bm-lead" anvil:name="intro">
+        <h1>Moving out? Sell the whole home.</h1>
+        <p class="muted">One link with everything on it and your last pick-up day. Send it to friends, or print it for the lobby. Free, like everything you sell here.</p>
+      </div>
+      <div class="bm-need" anvil:name="need"><p>First set where you sell from, and confirm you're 18 or older.</p><a class="ui-btn primary" href="#sell">Do that now</a></div>
+
+      <div anvil:name="running">
+        <header class="bm-movehead">
+          <div>
+            <h1 anvil:dom-node="title"></h1>
+            <p class="bm-by" anvil:name="by_box"><b anvil:dom-node="by"></b><span anvil:dom-node="left"></span></p>
+            <p class="bm-score" anvil:dom-node="score"></p>
+            <div class="ui-row">
+              <anvil-component type="Button" name="share_button" prop:text="Share the link" prop:role='["btn", "btn-primary", "ic-external"]'></anvil-component>
+              <a class="ui-btn" href="#sweep"><i class="ic ic-camera"></i>Sweep a room</a>
+              <a class="ui-btn" href="#sell"><i class="ic ic-plus"></i>Snap one thing</a>
+              <a class="ui-btn" href="#poster" anvil:name="poster_link"><i class="ic ic-tag"></i>Print a poster</a>
+            </div>
+            <p class="bm-links"><a href="#sale" anvil:name="see_link">See the page</a> <button type="button" class="ui-linkbtn" anvil:on-dom:click="self.edit_click">Change the date or text</button></p>
+          </div>
+          <div class="bm-room3d" anvil:dom-node="scene" aria-hidden="true"></div>
+        </header>
+      </div>
+
+      <form class="bm-form" anvil:name="form" anvil:on-dom:submit="self.form_submit">
+        <label class="ui-field"><span>Last pick-up day</span><input type="date" required anvil:dom-node="until"></label>
+        <label class="ui-field"><span>Name of the page <em>(optional)</em></span><anvil-component type="TextBox" name="title_box" prop:placeholder="e.g. Everything in the flat goes"></anvil-component></label>
+        <label class="ui-field bm-wide"><span>A word to buyers <em>(optional)</em></span><anvil-component type="TextArea" name="note_box" prop:placeholder="e.g. Third floor, no lift. Bring a friend for the sofa."></anvil-component></label>
+        <anvil-component type="CheckBox" name="all_box" prop:checked="true" prop:role='["bm-check"]'></anvil-component>
+        <p class="ui-hint bm-wide">Everybody with the link can read the page. It shows your area, never your address.</p>
+        <div class="ui-row bm-wide"><anvil-component type="Button" name="save_button" prop:text="Make the page" prop:role='["btn", "btn-primary", "btn-lg"]'></anvil-component>
+          <anvil-component type="Button" name="cancel_button" prop:text="Cancel" prop:role='["btn", "btn-ghost"]'></anvil-component></div>
+      </form>
+
+      <div anvil:name="body">
+        <section class="bm-sec">
+          <h2 anvil:dom-node="items_title"></h2>
+          <anvil-component type="RepeatingPanel" name="rows" prop:item_template="Better_Than_Marketplace.Items.MoveRow" prop:role='["bm-rows"]'></anvil-component>
+          <p class="bm-nothing" anvil:name="nothing">Nothing in it yet. Film a room and the drafts make themselves, or snap things one by one.</p>
+          <div class="bm-outside" anvil:name="outside_box"><p anvil:dom-node="outside_text"></p><anvil-component type="Button" name="outside_button" prop:text="Put them in too" prop:role='["btn", "btn-sm"]'></anvil-component></div>
+        </section>
+        <section class="bm-sec" anvil:name="plan_box">
+          <h2>Bring all prices down</h2>
+          <p>Every priced thing steps down a little each day until your last day. Buyers see today's price, never how low you'd go. Things with a falling price of their own keep it.</p>
+          <div class="bm-planall">
+            <label class="ui-field"><span>Down to</span><anvil-component type="DropDown" name="percent_box"></anvil-component></label>
+            <anvil-component type="CheckBox" name="free_box" prop:text="Free after the last day" prop:checked="true" prop:role='["bm-check"]'></anvil-component>
+            <anvil-component type="Button" name="plan_button" prop:text="Start for everything" prop:role='["btn", "btn-accent"]'></anvil-component>
+          </div>
+          <p class="ui-hint" anvil:dom-node="plan_hint"></p>
+        </section>
+        <section class="bm-sec">
+          <h2>Pick-up times</h2>
+          <p anvil:dom-node="slots_text"></p>
+          <anvil-component type="RepeatingPanel" name="slots" prop:item_template="Better_Than_Marketplace.Items.SlotRow" prop:role='["bm-rows"]'></anvil-component>
+          <anvil-component type="Button" name="slot_button" prop:text="Add times" prop:role='["btn", "ic-calendar"]'></anvil-component>
+        </section>
+        <section class="bm-sec">
+          <h2>What nobody buys</h2>
+          <p>Make it free for a neighbour first. For the rest there's a list of places that collect or take donations.</p>
+          <a class="ui-btn" href="#giveaway"><i class="ic ic-gift"></i>Give things away</a>
+        </section>
+        <p class="bm-end"><anvil-component type="Button" name="end_button" prop:text="End the moving sale" prop:role='["btn", "btn-ghost", "btn-sm"]'></anvil-component></p>
+      </div>
+    </div>
+  </anvil-block>
+</anvil-form>

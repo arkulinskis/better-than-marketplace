@@ -395,6 +395,44 @@ def _spread(prices):
     return {"n": len(prices), "low": prices[0], "high": prices[-1], "median": median}
 
 
+def _similar(asked, me):
+    """For each set of words: (sold spread, asking spread, suggested price) from things like it near me. One look
+    through the table however many are asked."""
+    spot = (me["spot_lat"], me["spot_lng"]) if C.has_spot(me) else None
+    since = C.now() - dt.timedelta(days=HINT_SOLD_DAYS)
+    sold, live = [[] for _ in asked], [[] for _ in asked]
+    for i, r in enumerate(app_tables.listings.search(price_mode="price", hidden=False)):
+        if i >= HINT_SCAN:
+            break
+        if r["price"] is None or r["owner"] == me:
+            continue
+        have = _words(r["title"])
+        hits = [n for n, words in enumerate(asked) if words & have]
+        if not hits or (spot and r["lat"] is not None and C.km_between(spot[0], spot[1], r["lat"], r["lng"]) > HINT_RADIUS_KM):
+            continue
+        mode, price = Market.price_now(r)
+        if mode != "price":
+            continue
+        kind = sold if r["status"] == "sold" and r["sold_at"] and r["sold_at"] >= since else live if r["status"] in Market.LIVE else None
+        for n in hits if kind is not None else []:
+            kind[n].append(price)
+    out = []
+    for n in range(len(asked)):
+        s, l = _spread(sold[n]), _spread(live[n])
+        middle = s["median"] if s else l["median"] * 0.9 if l else None
+        out.append((s, l, None if middle is None else _nice(middle)))
+    return out
+
+
+@anvil.server.callable(require_user=True)
+def price_hints(titles):
+    """A price idea for each of up to 40 names at once (room sweep drafts), None where nothing like it is around."""
+    me = C.require_user()
+    if not isinstance(titles, list) or C.rate_limited("price_hint", 60, 600):
+        return C.ok(suggest=[])
+    return C.ok(suggest=[x[2] for x in _similar([_words(C.text(t, 80)) for t in titles[:40]], me)])
+
+
 @anvil.server.callable(require_user=True)
 def price_hint(title):
     """What similar things sold for (last 180 days) and cost now within 25 km of my selling spot, from this app's own
@@ -405,26 +443,7 @@ def price_hint(title):
         return C.ok(found=False)
     if C.rate_limited("price_hint", 60, 600):
         return C.ok(found=False)
-    spot = (me["spot_lat"], me["spot_lng"]) if C.has_spot(me) else None
-    since = C.now() - dt.timedelta(days=HINT_SOLD_DAYS)
-    sold, live = [], []
-    for i, r in enumerate(app_tables.listings.search(price_mode="price", hidden=False)):
-        if i >= HINT_SCAN:
-            break
-        if r["price"] is None or r["owner"] == me or not (_words(r["title"]) & words):
-            continue
-        mode, price = Market.price_now(r)
-        if mode != "price":
-            continue
-        if spot and r["lat"] is not None and C.km_between(spot[0], spot[1], r["lat"], r["lng"]) > HINT_RADIUS_KM:
-            continue
-        if r["status"] == "sold":
-            if r["sold_at"] and r["sold_at"] >= since:
-                sold.append(price)
-        elif r["status"] in Market.LIVE:
-            live.append(price)
-    s, l = _spread(sold), _spread(live)
-    suggest = _nice(s["median"]) if s else _nice(l["median"] * 0.9) if l else None
+    s, l, suggest = _similar([words], me)[0]
     from . import Wants
     return C.ok(found=bool(s or l), sold=s, live=l, suggest=suggest, wants=Wants.looking_for(title, me))
 

@@ -1,0 +1,13 @@
+<anvil-form layout="Better_Than_Marketplace.Layouts.Shell">
+  <anvil-block slot="content">
+    <div class="ui-narrow bm-meet">
+      <div anvil:name="on">
+        <h1 anvil:dom-node="title"></h1>
+        <dl class="bm-meetfacts"><dt>When</dt><dd anvil:dom-node="when"></dd><dt>Where</dt><dd><span anvil:dom-node="place"></span><a href="#" target="_blank" rel="noopener" anvil:name="map_link">Open the map</a></dd></dl>
+        <p class="bm-meetnote"><b>This page only shows the plan.</b> We don't watch the meeting, we don't know where anybody is, and nobody gets an alert. Agree with your friend when they'll text you, and call 911 if something is wrong.</p>
+        <p class="ui-hint" anvil:dom-node="ends"></p>
+      </div>
+      <div class="ui-empty" anvil:name="off"><h1 anvil:dom-node="off_title"></h1><p anvil:dom-node="off_text"></p><a class="ui-btn" href="#landing">What is Better Than Marketplace?</a></div>
+    </div>
+  </anvil-block>
+</anvil-form>

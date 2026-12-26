@@ -16,7 +16,7 @@ class Card(CardTemplate):
         sold = it.get("status") == "sold"
         self.card.classes["is-sold"] = sold
         state.set_attr(self.link, "href", router.href("item", it["key"]))
-        state.set_attr(self.link, "aria-label", "%s, %s" % (it["title"], btm.price(it)))
+        state.set_attr(self.link, "aria-label", "%s, %s" % (it["title"], btm.price(it) + (", was %s" % btm.money(it["was"]) if it.get("was") else "")))
         img = self.dom_nodes["img"]
         if it.get("cover"):
             img.src = btm.photo(it["cover"], True)
@@ -26,6 +26,11 @@ class Card(CardTemplate):
         self.tag.visible = not sold
         if not sold:
             btm.tag(self.tag, it)
+        btm.was(self.was, it)
+        self.was_box.visible = bool(it.get("was")) and not sold
+        self.down.visible = bool(it.get("down"))   # Saved: cheaper than when you saved it
+        if it.get("down"):
+            self.down.text = "Down %s" % btm.money(it["down"])
         if it.get("status") == "reserved":
             self.ribbon.text, self.ribbon.role, self.ribbon.visible = "Reserved", ["ribbon", "badge", "badge-ink"], True
         elif it.get("hidden"):

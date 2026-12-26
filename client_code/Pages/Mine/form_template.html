@@ -11,14 +11,15 @@
           <a class="ui-btn primary" href="#sell"><i class="ic ic-camera"></i>Sell something</a>
         </div>
       </div>
-      <nav class="mn-stats" aria-label="Your stuff">
-        <a class="ui-card mn-stat" href="#mine/active" anvil:name="t_active"><anvil-component type="Label" name="n_active" prop:role='["mn-num"]'></anvil-component><span>For sale</span></a>
-        <a class="ui-card mn-stat" href="#mine/reserved" anvil:name="t_reserved"><anvil-component type="Label" name="n_reserved" prop:role='["mn-num"]'></anvil-component><span>Reserved</span></a>
-        <a class="ui-card mn-stat" href="#mine/sold" anvil:name="t_sold"><anvil-component type="Label" name="n_sold" prop:role='["mn-num"]'></anvil-component><span>Sold</span></a>
-        <a class="ui-card mn-stat" href="#mine/saved" anvil:name="t_saved"><anvil-component type="Label" name="n_saved" prop:role='["mn-num"]'></anvil-component><span>Saved</span></a>
+      <p class="bm-moveline"><i class="ic ic-truck"></i><span anvil:dom-node="move_text"></span> <a href="#move" anvil:name="move_link"></a></p>
+      <nav class="bm-tabs" aria-label="Your stuff">
+        <a href="#mine/active" anvil:name="t_active">For sale <anvil-component type="Label" name="n_active" prop:role='["bm-n"]'></anvil-component></a>
+        <a href="#mine/reserved" anvil:name="t_reserved">Reserved <anvil-component type="Label" name="n_reserved" prop:role='["bm-n"]'></anvil-component></a>
+        <a href="#mine/sold" anvil:name="t_sold">Sold <anvil-component type="Label" name="n_sold" prop:role='["bm-n"]'></anvil-component></a>
+        <a href="#mine/saved" anvil:name="t_saved">Saved <anvil-component type="Label" name="n_saved" prop:role='["bm-n"]'></anvil-component></a>
       </nav>
       <anvil-component type="RepeatingPanel" name="rows" prop:item_template="Better_Than_Marketplace.Items.MineRow" prop:role='["mn-list"]'></anvil-component>
-      <anvil-component type="RepeatingPanel" name="saved" prop:item_template="Better_Than_Marketplace.Items.Card" prop:role='["bt-grid"]'></anvil-component>
+      <anvil-component type="RepeatingPanel" name="saved" prop:item_template="Better_Than_Marketplace.Items.Card" prop:role='["bt-grid", "bm-street"]'></anvil-component>
       <div class="ui-empty" anvil:name="empty">
         <anvil-component type="Better_Than_Marketplace.Components.EmptyArt" name="empty_art"></anvil-component>
         <anvil-component type="Label" name="empty_title" prop:role='["empty-title"]'></anvil-component>

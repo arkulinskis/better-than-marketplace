@@ -46,6 +46,7 @@
         <div anvil:name="snap_box">
           <button type="button" class="sl-snap" anvil:on-dom:click="self.cam_click"><span class="sl-cam"><i class="ic ic-camera"></i></span><b>Snap a photo</b><span class="muted">Point, shoot, done. Add up to 8.</span></button>
           <div class="sl-or"><button type="button" anvil:on-dom:click="self.lib_click"><i class="ic ic-image"></i> or pick from your photos</button></div>
+          <p class="bm-sweeplink"><a href="#sweep">Moving out? Film the whole room instead</a></p>
         </div>
         <div anvil:name="tray_box">
           <div class="sl-tray">
@@ -83,10 +84,21 @@
               <anvil-component type="Label" name="hint_text" prop:role='["sl-hint-text"]'></anvil-component>
               <anvil-component type="Button" name="hint_use" prop:role='["btn", "btn-sm", "btn-accent"]'></anvil-component>
             </div>
+            <p class="bm-wanthint" anvil:name="want_box" aria-live="polite"><i class="ic ic-heart" aria-hidden="true"></i><span anvil:dom-node="want_text"></span></p>
           </div>
           <details class="sl-more" anvil:dom-node="more">
-            <summary><i class="ic ic-plus"></i>Add a note (optional)</summary>
+            <summary><i class="ic ic-plus"></i>Add a note or sizes (optional)</summary>
             <anvil-component type="TextArea" name="note_box" prop:placeholder="Size, condition, pick-up times… only if you feel like it."></anvil-component>
+            <div class="bm-sizes" role="group" aria-label="Sizes, so buyers know if it fits">
+              <label class="ui-field"><span>Width</span><anvil-component type="TextBox" name="w_box" prop:type="number"></anvil-component></label>
+              <label class="ui-field"><span>Height</span><anvil-component type="TextBox" name="h_box" prop:type="number"></anvil-component></label>
+              <label class="ui-field"><span>Depth</span><anvil-component type="TextBox" name="d_box" prop:type="number"></anvil-component></label>
+              <div class="ui-seg" role="group" aria-label="Measured in">
+                <button type="button" data-unit="cm" anvil:name="u_cm" anvil:on-dom:click="self.unit_click">cm</button>
+                <button type="button" data-unit="in" anvil:name="u_in" anvil:on-dom:click="self.unit_click">in</button>
+              </div>
+            </div>
+            <p class="ui-hint">With sizes, buyers can check if it fits their door, stairs or car.</p>
           </details>
           <anvil-component type="Label" name="error" prop:role='["msg-error"]' prop:visible="false"></anvil-component>
           <div class="sl-post">
@@ -107,6 +119,7 @@
           <anvil-component type="Button" name="next_button" prop:text="Snap the next thing" prop:role='["btn", "btn-primary", "btn-lg", "ic-camera"]'></anvil-component>
           <a class="ui-btn lg" href="#item" anvil:name="see_link">See it</a>
         </div>
+        <p class="bm-tell" anvil:name="tell_box"><span anvil:dom-node="tell_text"></span> <anvil-component type="Button" name="tell_button" prop:role='["btn", "btn-accent", "ic-chat"]'></anvil-component></p>
         <p class="sl-all"><a href="#mine">All your stuff</a></p>
       </div>
     </div>

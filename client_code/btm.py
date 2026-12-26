@@ -56,15 +56,79 @@ def dist(d):
     return "%d km" % round(d)
 
 
-def pickups(seller, short=False):
-    """The pickup record line ("Showed up to 7 of 7 pickups"), or "" before anyone has marked a pickup."""
-    p = (seller or {}).get("pickups") or {}
-    total = p.get("total") or 0
-    if not total:
+def signals(sig):
+    """What is known about somebody, without stars: "Showed up to 7 of 7 pick-ups · usually replies within an hour".
+    Each part only once there are three of them (server: Pickup.signals); neither = "New here", nothing worse."""
+    sig = sig or {}
+    parts = []
+    if sig.get("met") is not None:
+        parts.append("Showed up to %d of %d pick-ups" % (sig["met"], sig["total"]))
+    if sig.get("reply"):
+        parts.append("usually replies " + sig["reply"])
+    text = " · ".join(parts) or "New here"
+    return text[0].upper() + text[1:]
+
+
+# ---------------------------------------------------------------- days, times, price plans, links
+def tz():
+    return window.BM.tz()
+
+
+def day(iso, long=False):
+    return window.BM.day(iso, long)
+
+
+def when(iso):
+    return window.BM.when(iso)
+
+
+def days_left(iso):
+    """Whole days from today (this browser's day) to a YYYY-MM-DD day; negative = over."""
+    today = window.Date()
+    today.setHours(12, 0, 0, 0)
+    return int(round((window.Date(iso + "T12:00:00").getTime() - today.getTime()) / 86400000.0))
+
+
+def left_text(iso):
+    n = days_left(iso)
+    return "over" if n < 0 else "last day today" if n == 0 else "1 day left" if n == 1 else "%d days left" % n
+
+
+def iso_day(offset=0):
+    """Today + offset in this browser, as YYYY-MM-DD (for <input type="date">)."""
+    d = window.Date()
+    d.setHours(12, 0, 0, 0)
+    d.setDate(d.getDate() + offset)
+    return "%04d-%02d-%02d" % (d.getFullYear(), d.getMonth() + 1, d.getDate())
+
+
+def plan_text(plan):
+    """The owner's own line about a falling price."""
+    if not plan:
         return ""
-    if short:
-        return "showed up %d/%d" % (p.get("met") or 0, total)
-    return "Showed up to %d of %d pickup%s" % (p.get("met") or 0, total, "" if total == 1 else "s")
+    if plan.get("over"):
+        return "Free now: the last day has passed" if plan.get("free") else "Down to its lowest price"
+    return "Down to %s by %s%s" % (money(plan["floor"]), day(plan["until"]), ", then free" if plan.get("free") else "")
+
+
+def was(label, it):
+    """The crossed-out price next to one that came down."""
+    label.visible = bool(it.get("was"))
+    label.text = money(it["was"]) if it.get("was") else ""
+
+
+def origin():
+    return str(window.location.href).split("#")[0].split("?")[0].rstrip("/")
+
+
+def share_link(title, text, url):
+    how = window.BTM.share(title, text, url)
+    if how == "copied":
+        state.toast("Link copied. Paste it anywhere.", "ok")
+    elif how == "manual":
+        from anvil import TextBox
+        box = TextBox(text=url)
+        alert(box, title="Copy this link", role="app-dialog")
 
 
 def first_name(name):
@@ -184,13 +248,7 @@ def edit_spot():
 
 def share(it):
     url = str(window.location.href).split("#")[0] + "#item/" + it["key"]
-    how = window.BTM.share(it["title"], "%s · %s on Better Than Marketplace" % (it["title"], price(it)), url)
-    if how == "copied":
-        state.toast("Link copied. Paste it anywhere.", "ok")
-    elif how == "manual":
-        from anvil import TextBox
-        box = TextBox(text=url)
-        alert(box, title="Share this item", role="app-dialog")
+    share_link(it["title"], "%s · %s on Better Than Marketplace" % (it["title"], price(it)), url)
 
 
 def confetti():

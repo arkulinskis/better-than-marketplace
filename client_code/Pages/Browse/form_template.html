@@ -24,9 +24,10 @@
         <anvil-component type="Button" name="f_today" prop:text="New today" prop:role='["chip"]'></anvil-component>
         <anvil-component type="DropDown" name="radius_box" prop:role='["chip-select"]'></anvil-component>
         <anvil-component type="DropDown" name="sort_box" prop:role='["chip-select"]'></anvil-component>
+        <a class="bm-wantlink" href="#wanted"><i class="ic ic-heart"></i>Wanted notes</a>
         <anvil-component type="Label" name="count" prop:role='["br-count"]'></anvil-component>
       </div>
-      <anvil-component type="RepeatingPanel" name="results" prop:item_template="Better_Than_Marketplace.Items.Card" prop:role='["bt-grid"]'></anvil-component>
+      <anvil-component type="RepeatingPanel" name="results" prop:item_template="Better_Than_Marketplace.Items.Card" prop:role='["bt-grid", "bm-street"]'></anvil-component>
       <div class="ui-empty" anvil:name="empty">
         <anvil-component type="Better_Than_Marketplace.Components.EmptyArt" name="empty_art"></anvil-component>
         <anvil-component type="Label" name="empty_title" prop:role='["empty-title"]'></anvil-component>

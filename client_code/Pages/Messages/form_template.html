@@ -26,9 +26,22 @@
               <div class="grow">
                 <a class="title" href="#item" anvil:name="title_link"></a>
                 <span class="title" anvil:name="title_plain"></span>
-                <div class="sub"><anvil-component type="Label" name="role_text"></anvil-component> <a href="#seller" anvil:name="other_link"></a></div>
+                <div class="sub"><anvil-component type="Label" name="role_text"></anvil-component> <a href="#seller" anvil:name="other_link"></a><span class="bm-sig" anvil:dom-node="signals"></span></div>
               </div>
               <anvil-component type="Label" name="tag" prop:role='["tag", "tag-inline"]'></anvil-component>
+            </div>
+            <div class="bm-offer" anvil:name="offer_box">
+              <div class="bm-offer-top"><b anvil:dom-node="offer_title"></b><anvil-component type="Label" name="offer_badge" prop:role='["badge"]'></anvil-component></div>
+              <ul class="bm-offer-things" anvil:dom-node="offer_things"></ul>
+              <p class="bm-offer-hint" anvil:dom-node="offer_hint"></p>
+              <div class="ms-plan-acts" anvil:name="offer_acts">
+                <anvil-component type="Button" name="o_accept" prop:text="Accept" prop:role='["btn", "btn-sm", "btn-primary", "ic-check"]'></anvil-component>
+                <anvil-component type="Button" name="o_confirm" prop:text="Yes, take the rest" prop:role='["btn", "btn-sm", "btn-primary", "ic-check"]'></anvil-component>
+                <anvil-component type="Button" name="o_decline" prop:text="No thanks" prop:role='["btn", "btn-sm"]'></anvil-component>
+                <anvil-component type="Button" name="o_sold" prop:text="Picked up, all sold" prop:role='["btn", "btn-sm", "btn-accent", "ic-check"]'></anvil-component>
+                <anvil-component type="Button" name="o_withdraw" prop:text="Take it back" prop:role='["btn", "btn-sm", "btn-ghost"]'></anvil-component>
+                <anvil-component type="Button" name="o_cancel" prop:text="Call it off" prop:role='["btn", "btn-sm", "btn-ghost"]'></anvil-component>
+              </div>
             </div>
             <div class="ms-plan" anvil:name="plan_box">
               <div class="ms-plan-main">
@@ -40,6 +53,7 @@
                 <anvil-component type="Label" name="plan_badge" prop:role='["badge"]'></anvil-component>
               </div>
               <anvil-component type="Label" name="plan_hint" prop:role='["ms-plan-hint"]'></anvil-component>
+              <div class="bm-times" anvil:name="slots_box"><p class="small"><b anvil:dom-node="slots_title"></b></p><anvil-component type="RepeatingPanel" name="slots" prop:item_template="Better_Than_Marketplace.Items.SlotChip" prop:role='["it-quick"]'></anvil-component></div>
               <div class="ms-plan-acts" anvil:name="plan_acts">
                 <anvil-component type="Button" name="plan_new" prop:text="Plan pickup" prop:role='["btn", "btn-sm", "btn-accent", "ic-calendar"]'></anvil-component>
                 <anvil-component type="Button" name="plan_confirm" prop:text="Confirm" prop:role='["btn", "btn-sm", "btn-primary", "ic-check"]'></anvil-component>
@@ -48,6 +62,7 @@
                 <anvil-component type="Button" name="plan_met" prop:text="We met" prop:role='["btn", "btn-sm", "btn-primary", "ic-check"]'></anvil-component>
                 <anvil-component type="Button" name="plan_noshow" prop:text="They didn't show" prop:role='["btn", "btn-sm", "btn-ghost"]'></anvil-component>
                 <anvil-component type="Button" name="plan_change" prop:text="Suggest another" prop:role='["btn", "btn-sm", "btn-ghost", "ic-edit"]'></anvil-component>
+                <anvil-component type="Button" name="plan_friend" prop:text="Tell a friend" prop:role='["btn", "btn-sm", "ic-shield"]' prop:tooltip="Send somebody you trust the time and the place"></anvil-component>
                 <anvil-component type="Button" name="plan_cancel" prop:text="Can't make it" prop:role='["btn", "btn-sm", "btn-ghost", "ic-x"]'></anvil-component>
               </div>
             </div>

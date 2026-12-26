@@ -1,4 +1,5 @@
 from anvil import *
+import anvil.js
 
 from ._anvil_designer import MineTemplate
 from ... import btm, router, state
@@ -31,7 +32,9 @@ class Mine(MineTemplate):
         d = state.call("my_listings")
         if d is None:
             return
-        lists = d["lists"]
+        lists, sale = d["lists"], d.get("sale")
+        self.dom_nodes["move_text"].textContent = "%s: %s." % (sale["title"], "the last day has passed" if sale["over"] else btm.left_text(sale["until"])) if sale else "Moving out? Put it all on one page, or film the room."
+        anvil.js.get_dom_node(self.move_link).textContent = "Open your moving sale" if sale else "Start a moving sale"
         self.spot_line.text = ("Selling from " + d["spot"]["label"]) if d.get("spot") else "No selling spot yet."
         counts = {"active": len(lists["active"]), "reserved": len(lists["reserved"]), "sold": len(lists["sold"]),
                   "saved": d.get("saved") or 0}

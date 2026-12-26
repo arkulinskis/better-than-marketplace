@@ -32,6 +32,13 @@ class MineRow(MineRowTemplate):
         self.unreserve_button.visible = it["status"] == "reserved"
         self.sold_button.visible = it["status"] in ("active", "reserved")
         self.again_button.visible = sold
+        notes = (["Kept for %s" % (it.get("held_name") or "a buyer")] if it.get("held") else []) + ([btm.plan_text(it["plan"])] if it.get("plan") and not sold else [])
+        self.note_box.visible, self.dom_nodes["note"].textContent = bool(notes), " · ".join(notes)
+        self.held_link.visible = bool(it.get("held"))
+        if it.get("held"):
+            state.set_attr(self.held_link, "href", router.href("messages", it["held"]))
+        self.plan_button.visible = not sold and (bool(it.get("plan")) or (it["status"] == "active" and it.get("price_mode") == "price" and (it.get("price") or 0) > 1))
+        state.set_control_attr(self.plan_button, "aria-label", "Falling price: " + it["title"])
         self.bump_button.visible = not sold and bool(it.get("can_bump"))
         state.set_attr(self.edit_link, "href", router.href("sell", it["key"]))
         state.set_attr(self.edit_link, "aria-label", "Edit " + it["title"])
@@ -62,6 +69,12 @@ class MineRow(MineRowTemplate):
     @handle("sold_button", "click")
     def sold_button_click(self, **event_args):
         self._set("sold")
+
+    @handle("plan_button", "click")
+    def plan_button_click(self, **event_args):
+        from ...Dialogs.PricePlan import PricePlan
+        if alert(PricePlan(self.item), buttons=[], role="app-dialog", dismissible=True):
+            self.parent.raise_event("x-changed")
 
     @handle("bump_button", "click")
     def bump_button_click(self, **event_args):

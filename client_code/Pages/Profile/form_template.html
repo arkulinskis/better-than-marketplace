@@ -29,6 +29,7 @@
           <label class="ui-field"><span>Shown to other people</span>
             <anvil-component type="TextBox" name="name_box"></anvil-component>
           </label>
+          <p class="ui-hint" anvil:name="name_hint">People see "A neighbour" until you type a name here. A first name is plenty.</p>
           <anvil-component type="Button" name="save_button" prop:text="Save" prop:role='["btn", "btn-primary"]'></anvil-component>
         </div>
         <div class="ui-card ui-stack">
@@ -46,6 +47,8 @@
       </div>
       <div class="ui-card pf-more">
         <div class="pf-links">
+          <a href="#move"><i class="ic ic-truck"></i>Moving out? Sell the whole home</a>
+          <button type="button" anvil:name="lifetime_link" anvil:on-dom:click="self.lifetime_click"><i class="ic ic-tag"></i>Lifetime access</button>
           <a href="#admin" anvil:name="admin_link"><i class="ic ic-shield"></i>Admin</a>
           <button type="button" anvil:on-dom:click="self.feedback_click"><i class="ic ic-chat"></i>Submit feedback</button>
           <button type="button" data-lk-open="overview"><i class="ic ic-lock"></i>Privacy &amp; Terms, and your data</button>

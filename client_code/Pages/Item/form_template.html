@@ -34,6 +34,7 @@
             <div>
               <div class="ui-row">
                 <anvil-component type="Label" name="tag" prop:role='["tag"]'></anvil-component>
+                <s class="bm-was" anvil:name="was_box"><anvil-component type="Label" name="was"></anvil-component></s>
                 <anvil-component type="Label" name="reserved" prop:text="Reserved" prop:role='["badge", "badge-ink"]' prop:visible="false"></anvil-component>
                 <anvil-component type="Label" name="demo" prop:text="Demo" prop:role='["badge"]' prop:visible="false"></anvil-component>
               </div>
@@ -42,6 +43,8 @@
                 <span><i class="ic ic-pin"></i><anvil-component type="Label" name="where"></anvil-component></span>
                 <span><i class="ic ic-clock"></i><anvil-component type="Label" name="posted"></anvil-component></span>
               </div>
+              <p class="bm-insale" anvil:name="sale_box"><i class="ic ic-truck"></i><span>Part of <a href="#sale" anvil:name="sale_link"></a><span anvil:dom-node="sale_left"></span></span></p>
+              <p class="bm-insale" anvil:name="size_box"><i class="ic ic-ruler"></i><span><span anvil:dom-node="size_text"></span> <a href="#fit" anvil:name="fit_link">Will it fit?</a></span></p>
               <div class="it-actions" anvil:name="actions">
                 <button type="button" class="bt-heart it-save" anvil:name="save_btn" anvil:on-dom:click="self.save_click" aria-pressed="false"><svg class="ui-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg><span data-save-label>Save</span></button>
                 <anvil-component type="Button" name="share_button" prop:text="Share" prop:role='["btn", "ic-external"]'></anvil-component>
@@ -56,6 +59,8 @@
                 <anvil-component type="Label" name="views" prop:role='["it-stat"]'></anvil-component>
                 <anvil-component type="Label" name="chats" prop:role='["it-stat"]'></anvil-component>
               </div>
+              <p class="bm-held" anvil:name="held_box"><span anvil:dom-node="held_text"></span> <a href="#messages" anvil:name="held_link">Open the chat</a></p>
+              <p class="bm-planline" anvil:name="plan_line"><i class="ic ic-tag"></i><span anvil:dom-node="plan_text"></span></p>
               <div class="ui-seg it-status" role="group" aria-label="Status">
                 <button type="button" anvil:name="st_active" data-status="active" anvil:on-dom:click="self.status_click">For sale</button>
                 <button type="button" anvil:name="st_reserved" data-status="reserved" anvil:on-dom:click="self.status_click">Reserved</button>
@@ -63,6 +68,7 @@
               </div>
               <div class="ui-row it-owner-acts">
                 <a class="ui-btn primary" href="#sell" anvil:name="edit_link"><i class="ic ic-edit"></i>Edit</a>
+                <anvil-component type="Button" name="plan_button" prop:text="Falling price" prop:role='["btn", "ic-tag"]'></anvil-component>
                 <anvil-component type="Button" name="bump_button" prop:text="Bump to top" prop:role='["btn", "ic-refresh"]'></anvil-component>
                 <anvil-component type="Button" name="owner_share" prop:text="Share" prop:role='["btn", "ic-external"]'></anvil-component>
                 <anvil-component type="Button" name="delete_button" prop:text="Delete" prop:role='["btn", "btn-danger", "ic-trash"]'></anvil-component>
@@ -85,6 +91,9 @@
             <div class="ui-card it-ask" anvil:name="ask_box">
               <anvil-component type="Label" name="ask_title" prop:role='["it-box-title"]'></anvil-component>
               <p class="small muted it-has-chat" anvil:name="has_chat">You already have a chat about this. <a href="#messages" anvil:name="chat_link">Open it</a></p>
+              <div class="bm-times" anvil:name="slots_box"><p class="small"><b>Or just pick a time to come:</b></p>
+                <anvil-component type="RepeatingPanel" name="slots" prop:item_template="Better_Than_Marketplace.Items.SlotChip" prop:role='["it-quick"]'></anvil-component>
+                <p class="ui-hint">It's kept for you until then. You'll see the place in the chat.</p></div>
               <anvil-component type="RepeatingPanel" name="quick" prop:item_template="Better_Than_Marketplace.Items.QuickChip" prop:role='["it-quick"]'></anvil-component>
               <anvil-component type="TextArea" name="message_box" prop:placeholder="Write a message…"></anvil-component>
               <anvil-component type="Button" name="send_button" prop:text="Send" prop:role='["btn", "btn-primary", "btn-block", "ic-chat", "it-send"]'></anvil-component>
@@ -104,6 +113,7 @@
                 </span>
                 <i class="ic ic-arrow"></i>
               </a>
+              <p class="bm-several" anvil:name="several_box"><a href="#seller" anvil:name="several_link">Take several things and make one offer</a></p>
               <div anvil:name="map_box">
                 <anvil-component type="Better_Than_Marketplace.Components.AreaMap" name="area_map"></anvil-component>
                 <anvil-component type="Label" name="map_hint" prop:role='["fine-print", "it-map-hint"]'></anvil-component>

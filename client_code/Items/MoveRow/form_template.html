@@ -1,0 +1,14 @@
+<div class="bm-row">
+  <a href="#item" anvil:name="pic" tabindex="-1" aria-hidden="true"><img alt="" anvil:dom-node="img"></a>
+  <div class="bm-row-main">
+    <a class="bm-row-title" href="#item" anvil:name="title_link"></a>
+    <p class="bm-row-sub"><anvil-component type="Label" name="tag" prop:role='["tag", "tag-inline"]'></anvil-component><s class="bm-was"><anvil-component type="Label" name="was"></anvil-component></s>
+      <span anvil:dom-node="facts"></span></p>
+  </div>
+  <div class="bm-row-acts">
+    <a class="ui-btn sm" href="#messages" anvil:name="chat_link">Open chat</a>
+    <anvil-component type="Button" name="plan_button" prop:text="Falling price" prop:role='["btn", "btn-sm"]'></anvil-component>
+    <anvil-component type="Button" name="sold_button" prop:text="Sold" prop:role='["btn", "btn-sm", "btn-accent"]'></anvil-component>
+    <anvil-component type="Button" name="out_button" prop:text="Take out of the sale" prop:role='["btn", "btn-sm", "btn-ghost", "btn-icon", "ic-x"]' prop:tooltip="Take out of the sale (it stays for sale)"></anvil-component>
+  </div>
+</div>

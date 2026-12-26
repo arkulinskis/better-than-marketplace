@@ -29,13 +29,14 @@ class Seller(SellerTemplate):
         self.since.text = "Member since " + btm.long_date(s.get("since"))
         self.sold_count.text = "%d sold" % s["sold"]
         self.active_count.text = "%d for sale" % s["active"]
-        self.pickups.text = btm.pickups(s)
-        self.pickups_box.visible = bool(self.pickups.text)
+        self.pickups.text = btm.signals(s.get("signals"))
+        self.pickups_box.visible = True
         self.demo_box.visible = bool(s.get("demo"))
         self.mine_box.visible = mine
         self.selling_title.text = "You're selling" if mine else btm.first_name(s["name"]) + " is selling"
         state.heading(self.selling_title, 2)
-        self.items.items = r["items"]
+        self.bundle.load(r["items"], pick=not mine)
+        self.tip.visible = not mine and len([i for i in r["items"] if i["status"] == "active"]) > 1
         self.items_empty.visible = not r["items"]
         self.items_empty_text.text = "Snap something you don't need any more." if mine else "Check back soon."
         self.sold_box.visible = bool(r["sold"])

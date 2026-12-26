@@ -1,5 +1,6 @@
 from anvil import *
 import anvil.server
+from anvil.js import window
 
 from ._anvil_designer import LandingTemplate
 from ... import btm, state
@@ -11,8 +12,8 @@ YT_HOWTO = "NtaPOzF5fM8"
 
 
 class Landing(LandingTemplate):
-    """#landing (Persuade; also "How it works" for members): the live-map hero (things for sale pinned around the blue
-    dot), the Watch section (the YouTube video), how it works, a live strip of what's for sale (server: browse),
+    """#landing (Persuade; also "How it works" for members): the furnished 3D room (tap a thing and it goes to
+    the neighbour at the door, BMND.room in bm-nd.js; the same as buttons), the Watch section (the YouTube video), how it works, a live strip of what's for sale (server: browse),
     why it's better, features, questions. Static copy lives in the template."""
 
     def __init__(self, args=(), **properties):
@@ -22,7 +23,13 @@ class Landing(LandingTemplate):
         self.member_cta.visible = self.band_member.visible = bool(me)
         self.dom_nodes["yt_cover"].addEventListener("click", self._play)
         self.dom_nodes["yt_cover_howto"].addEventListener("click", self._play_howto)
+        make = getattr(window, "BMND", None)
+        self.scene = make.room(self.dom_nodes["room"], self.dom_nodes["till"]) if make is not None else None
         self._load_live()
+
+    def leave(self):
+        if self.scene is not None:
+            self.scene.dispose()
 
     def _load_live(self):
         try:
