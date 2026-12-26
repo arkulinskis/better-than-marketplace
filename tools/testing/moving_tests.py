@@ -366,6 +366,33 @@ def run(call, as_user, denied, ok, bad, person, T, M, JPEG):
     as_user(None)
     assert ok(call("sale_page", sale))["sale"]["over"] is True
 
+    # ---- will it fit (client_code/fit.py, plain geometry)
+    import importlib.util
+    import pathlib
+    root = pathlib.Path(__file__).resolve().parents[2]
+
+    def load(name):
+        spec = importlib.util.spec_from_file_location(name, root / "client_code" / (name + ".py"))
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        return mod
+    fit, places = load("fit"), load("places")
+    assert fit.door((120, 74, 60), 76, 203)["answer"] == "yes", "a desk goes through on its side"
+    sofa_box = (200, 85, 90)
+    assert fit.door(sofa_box, 76, 203)["answer"] == "no" and fit.door(sofa_box, 86, 203)["answer"] in ("tight", "no")
+    r = fit.door((100, 100, 8), 80, 90)
+    assert r["answer"] == "yes" and 20 < r["tilt"] < 70, "a table top goes through a low hatch at an angle"
+    assert fit.door((80, 200, 10), 80, 203)["answer"] == "tight" or fit.door((80, 200, 10), 80, 203)["tilt"] == 0
+    r = fit.door((90, 90, 90), 80, 200)
+    assert r["answer"] == "no" and r["spare"] == -10, "too big by ten centimetres"
+    assert round(fit.corner(200, 0.001, 100, 100)) == round(100 * 2 * 2 ** 0.5 - 200), "the ladder round the corner: (a^2/3 + b^2/3)^3/2"
+    assert fit.stairs((200, 85, 90), 90, 90)["answer"] == "no" and fit.stairs((80, 60, 50), 90, 90)["answer"] == "yes"
+    assert fit.stairs((60, 60, 210), 90, 90, 250)["answer"] == "yes", "stood on end it turns easily"
+    assert fit.car((120, 74, 60), 100, 75, 150)["answer"] == "yes" and fit.car((120, 74, 60), 100, 75, 100)["answer"] == "no"
+    assert fit.from_cm(fit.to_cm(30, "in"), "in") == 30 and fit.from_cm(76.2, "cm") == 76
+    assert places.match("Blue two-seat sofa", places.PLACES[0]) and not places.match("Tall shelf", places.PLACES[0])
+    assert all(p["url"].startswith("https://") for p in places.PLACES)
+
     # ---- the demo sale
     demo = T.moves.get(is_demo=True)
     d = ok(call("sale_page", demo["key"]))["sale"]
