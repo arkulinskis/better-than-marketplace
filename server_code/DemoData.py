@@ -64,6 +64,7 @@ DEMO_SIZES = {"Yellow velvet armchair": (78, 92, 84), "Writing desk": (120, 74, 
 # Maya is moving: her things on one page, two of them getting cheaper every day (title: (start, floor))
 DEMO_MOVE = (0, "Maya's moving sale", "Leaving for Halifax. Everything has to find a new home. Second floor, I help carry.",
              ["Yellow velvet armchair", "Record player", "Over-ear headphones", "Writing desk", "Tall shelf", "Reading lamp", "Kitchen stool"])
+DEMO_SALE = "mayamoving"   # the address of the demo moving sale stays the same: #sale/mayamoving
 DEMO_PLANS = {"Writing desk": (110, 45), "Tall shelf": (60, 20)}
 # who, title, most they'd pay, note
 DEMO_WANTS = [(1, "Small bookshelf", 40, "Under 80 cm wide, it goes beside a door."), (4, "Kids bike, 16 inch", 60, ""),
@@ -145,7 +146,7 @@ def _moving(users):
     who, title, note, things = DEMO_MOVE
     if C.table("moves") is not None and C.has_col("listings", "plan"):
         today = C.today_in(C.HOME_TZ)
-        m = app_tables.moves.add_row(owner=users[who], key=C.token(10), title=title, note=note, until=(today + dt.timedelta(days=8)).isoformat(),
+        m = app_tables.moves.add_row(owner=users[who], key=DEMO_SALE, title=title, note=note, until=(today + dt.timedelta(days=8)).isoformat(),
                                      tz=C.HOME_TZ, status="open", views=31, created=now, updated=now, is_demo=True)
         for name in things:
             r = C.must(app_tables.listings.get(title=name, is_demo=True))

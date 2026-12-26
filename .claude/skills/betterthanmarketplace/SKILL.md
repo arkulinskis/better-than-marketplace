@@ -134,6 +134,18 @@ tools/                     check.py, assets.py, build_icons.py, make_icons.py, u
   `messages.kind` are read through try/except guards, so the live app keeps working until the Schema Mismatch is
   accepted. Safe spots come from Overpass (legal-kit provider `btm_overpass`), on a tap only.
 
+- **Moving out (New Dawn, December 2026):**
+  - Price of the moment: always `Market.price_now(row)`, never `row["price"]` alone; the plan (`listings.plan`)
+    holds the floor and is never sent to buyers. Holds (slot, offer) live in `Holds.py` and expire at the next read.
+  - `Slots.py`, `Offers.py`, `Moves.py`, `Wants.py`, `SaleRoutes.py` (link preview). Work inside a transaction re-raises
+    `TransactionConflict` before any `except Exception`: two buyers tap at the same moment.
+  - `theme/assets/bm.js`: room sweep (class names in `THINGS`, what is covered in `PRIVATE`), QR, crop frame.
+    `bm-eye-worker.js` + `bm-eye.onnx.gz` + `bm-ort*` = the detector, loaded only by `#sweep`. `bm-nd.js` = the 3D
+    rooms and the fit scene; The geometry is `client_code/fit.py`, tested in tools/testing/moving_tests.py.
+  - Styles for all of this start with `bm-` (`theme/assets/bm.css`). Donation places: re-read the official pages before
+    changing the date in `client_code/places.py`.
+  - A Button inside a `<form>` sends its click and the form's submit: guard the handler (Pages/Wanted, Pages/Move).
+
 ## Gotchas
 
 - The local App Server (1.18) lags hosted Anvil: no `HtmlComponent.attrs` (use state.set_attr), `Notification(role=)`

@@ -119,7 +119,7 @@
       var last = sold.length === btns.length - 1, price = last ? 0 : +x.getAttribute('data-price');
       sold.push(id); sum += price;
       if (live) live.go(id, last ? 'Free' : '$' + price);
-      paint(last ? name(x) + ' goes for free. The room is empty.' : name(x) + ' sold for $' + price + '.');
+      paint(last ? name(x) + ': free. All gone!' : name(x) + ' sold for $' + price + '.');
     }
     function paint(text) {
       var left = btns.length - sold.length;
